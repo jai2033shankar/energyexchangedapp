@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Link } from 'react-router-dom';
 import { useAuthStore } from '../../store/authStore';
 import {
     Zap,
@@ -14,6 +13,9 @@ import {
     LogOut,
 } from 'lucide-react';
 import { LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import TradingInterface from '../../components/TradingInterface';
+import DERManagement from '../../components/DERManagement';
+import CarbonTracker from '../../components/CarbonTracker';
 
 export default function ProsumerDashboard() {
     const { user, logout } = useAuthStore();
@@ -235,10 +237,14 @@ export default function ProsumerDashboard() {
                     </>
                 )}
 
-                {activeTab !== 'overview' && (
+                {activeTab === 'trading' && <TradingInterface />}
+                {activeTab === 'der-management' && <DERManagement />}
+                {activeTab === 'carbon-footprint' && <CarbonTracker />}
+
+                {activeTab === 'analytics' && (
                     <div className="card text-center py-20">
-                        <h2 className="text-3xl font-bold text-white mb-4">Coming Soon</h2>
-                        <p className="text-dark-400">This section is under development</p>
+                        <h2 className="text-3xl font-bold text-white mb-4">Advanced Analytics</h2>
+                        <p className="text-dark-400">AI-powered insights and forecasting coming soon</p>
                     </div>
                 )}
             </main>
