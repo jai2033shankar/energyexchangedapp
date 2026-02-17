@@ -1,0 +1,40 @@
+{
+  "name": "energy-exchange-defi",
+  "version": "1.0.0",
+  "description": "State-of-the-art blockchain-based energy trading DeFi platform",
+  "private": true,
+  "workspaces": [
+    "frontend",
+    "backend"
+  ],
+  "scripts": {
+    "dev": "concurrently \"npm run dev:blockchain\" \"npm run dev:backend\" \"npm run dev:frontend\"",
+    "dev:blockchain": "cd contracts && npx hardhat node",
+    "dev:backend": "cd backend && npm run dev",
+    "dev:frontend": "cd frontend && npm run dev",
+    "build": "npm run build:contracts && npm run build:backend && npm run build:frontend",
+    "build:contracts": "cd contracts && npx hardhat compile",
+    "build:backend": "cd backend && npm run build",
+    "build:frontend": "cd frontend && npm run build",
+    "test": "npm run test:contracts && npm run test:backend && npm run test:frontend",
+    "test:contracts": "cd contracts && npx hardhat test",
+    "test:backend": "cd backend && npm test",
+    "test:frontend": "cd frontend && npm test",
+    "deploy:local": "cd contracts && npx hardhat run scripts/deploy.ts --network localhost",
+    "setup": "npm install && npm run build:contracts && npm run deploy:local && cd backend && npm run migrate",
+    "clean": "rm -rf node_modules frontend/node_modules backend/node_modules contracts/node_modules"
+  },
+  "keywords": [
+    "energy",
+    "trading",
+    "defi",
+    "blockchain",
+    "carbon",
+    "renewable"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "concurrently": "^8.2.2"
+  }
+}

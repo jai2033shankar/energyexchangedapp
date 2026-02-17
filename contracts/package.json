@@ -1,0 +1,23 @@
+{
+    "name": "energy-exchange-contracts",
+    "version": "1.0.0",
+    "description": "Smart contracts for energy trading DeFi platform",
+    "scripts": {
+        "compile": "hardhat compile",
+        "test": "hardhat test",
+        "coverage": "hardhat coverage",
+        "deploy:local": "hardhat run scripts/deploy.ts --network localhost",
+        "deploy:testnet": "hardhat run scripts/deploy.ts --network polygon-mumbai",
+        "node": "hardhat node"
+    },
+    "devDependencies": {
+        "@nomicfoundation/hardhat-toolbox": "^4.0.0",
+        "@openzeppelin/hardhat-upgrades": "^3.0.0",
+        "hardhat": "^2.19.0",
+        "typescript": "^5.3.0"
+    },
+    "dependencies": {
+        "@openzeppelin/contracts": "^5.0.0",
+        "@openzeppelin/contracts-upgradeable": "^5.0.0"
+    }
+}
