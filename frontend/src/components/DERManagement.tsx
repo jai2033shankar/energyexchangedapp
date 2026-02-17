@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Sun, Wind, Battery, Zap, Plus, Edit, Activity } from 'lucide-react';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
@@ -34,10 +34,12 @@ export default function DERManagement() {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (user) fetchDERs();
-    }, [user]);
+        if (user && user.walletAddress) {
+            fetchDERs();
+        }
+    }, [user, fetchDERs]);
 
-    const fetchDERs = async () => {
+    const fetchDERs = useCallback(async () => {
         try {
             const response = await axios.get(`/api/der/user/${user?.walletAddress}`, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -46,7 +48,7 @@ export default function DERManagement() {
         } catch (error) {
             console.error('Error fetching DERs:', error);
         }
-    };
+    }, [user?.walletAddress, token]);
 
     const handleAddDER = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -233,8 +235,8 @@ export default function DERManagement() {
                                         </div>
                                     </div>
                                     <span className={`px-3 py-1 rounded-full text-sm font-semibold ${der.status === 'ACTIVE' ? 'bg-green-500/20 text-green-500' :
-                                            der.status === 'PENDING' ? 'bg-accent-500/20 text-accent-500' :
-                                                'bg-red-500/20 text-red-500'
+                                        der.status === 'PENDING' ? 'bg-accent-500/20 text-accent-500' :
+                                            'bg-red-500/20 text-red-500'
                                         }`}>
                                         {der.status}
                                     </span>

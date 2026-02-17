@@ -1,5 +1,5 @@
-import { useState, useEffect } from 'react';
-import { TrendingUp, TrendingDown, Zap, DollarSign, Clock } from 'lucide-react';
+import { useState, useEffect, useCallback } from 'react';
+import { TrendingUp, TrendingDown } from 'lucide-react';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
 
@@ -27,30 +27,32 @@ export default function TradingInterface() {
 
     useEffect(() => {
         fetchOrders();
-        if (user) fetchMyOrders();
-    }, [user]);
+        if (user && user.walletAddress) {
+            fetchMyOrders();
+        }
+    }, [user, fetchOrders, fetchMyOrders]);
 
-    const fetchOrders = async () => {
+    const fetchOrders = useCallback(async () => {
         try {
             const response = await axios.get('/api/trade/orders', {
-                headers: { Authorization: `Bearer ${token}` }
+                headers: { Authorization: `Bearer ${token} ` }
             });
             setOrders(response.data.orders);
         } catch (error) {
             console.error('Error fetching orders:', error);
         }
-    };
+    }, [token]);
 
-    const fetchMyOrders = async () => {
+    const fetchMyOrders = useCallback(async () => {
         try {
-            const response = await axios.get(`/api/trade/orders/user/${user?.walletAddress}`, {
-                headers: { Authorization: `Bearer ${token}` }
+            const response = await axios.get(`/ api / trade / orders / user / ${user?.walletAddress} `, {
+                headers: { Authorization: `Bearer ${token} ` }
             });
             setMyOrders(response.data.orders);
         } catch (error) {
             console.error('Error fetching my orders:', error);
         }
-    };
+    }, [user?.walletAddress, token]);
 
     const handlePlaceOrder = async (e: React.FormEvent) => {
         e.preventDefault();
@@ -63,7 +65,7 @@ export default function TradingInterface() {
                 pricePerKwh: parseFloat(pricePerKwh),
                 energySource
             }, {
-                headers: { Authorization: `Bearer ${token}` }
+                headers: { Authorization: `Bearer ${token} ` }
             });
 
             alert('Order placed successfully!');
@@ -80,8 +82,8 @@ export default function TradingInterface() {
 
     const handleCancelOrder = async (orderId: number) => {
         try {
-            await axios.delete(`/api/trade/orders/${orderId}`, {
-                headers: { Authorization: `Bearer ${token}` }
+            await axios.delete(`/ api / trade / orders / ${orderId} `, {
+                headers: { Authorization: `Bearer ${token} ` }
             });
             alert('Order cancelled successfully!');
             fetchOrders();
@@ -105,10 +107,10 @@ export default function TradingInterface() {
                         <button
                             type="button"
                             onClick={() => setOrderType('BUY')}
-                            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${orderType === 'BUY'
-                                    ? 'bg-secondary-500 text-white'
-                                    : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
-                                }`}
+                            className={`flex - 1 py - 3 rounded - lg font - semibold transition - all ${orderType === 'BUY'
+                                ? 'bg-secondary-500 text-white'
+                                : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
+                                } `}
                         >
                             <TrendingDown className="inline mr-2" size={20} />
                             Buy Energy
@@ -116,10 +118,10 @@ export default function TradingInterface() {
                         <button
                             type="button"
                             onClick={() => setOrderType('SELL')}
-                            className={`flex-1 py-3 rounded-lg font-semibold transition-all ${orderType === 'SELL'
-                                    ? 'bg-primary-500 text-white'
-                                    : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
-                                }`}
+                            className={`flex - 1 py - 3 rounded - lg font - semibold transition - all ${orderType === 'SELL'
+                                ? 'bg-primary-500 text-white'
+                                : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
+                                } `}
                         >
                             <TrendingUp className="inline mr-2" size={20} />
                             Sell Energy
@@ -198,7 +200,7 @@ export default function TradingInterface() {
                     <button
                         type="submit"
                         disabled={loading}
-                        className={`w-full ${orderType === 'BUY' ? 'btn-secondary' : 'btn-primary'}`}
+                        className={`w - full ${orderType === 'BUY' ? 'btn-secondary' : 'btn-primary'} `}
                     >
                         {loading ? 'Placing Order...' : `Place ${orderType} Order`}
                     </button>
@@ -213,10 +215,10 @@ export default function TradingInterface() {
                         {myOrders.map((order) => (
                             <div key={order.orderId} className="glass rounded-lg p-4 flex items-center justify-between">
                                 <div className="flex items-center gap-4">
-                                    <div className={`p-3 rounded-lg ${order.orderType === 'SELL'
-                                            ? 'bg-primary-500/20 text-primary-500'
-                                            : 'bg-secondary-500/20 text-secondary-500'
-                                        }`}>
+                                    <div className={`p - 3 rounded - lg ${order.orderType === 'SELL'
+                                        ? 'bg-primary-500/20 text-primary-500'
+                                        : 'bg-secondary-500/20 text-secondary-500'
+                                        } `}>
                                         {order.orderType === 'SELL' ? <TrendingUp size={24} /> : <TrendingDown size={24} />}
                                     </div>
                                     <div>
@@ -229,10 +231,10 @@ export default function TradingInterface() {
                                     </div>
                                 </div>
                                 <div className="flex items-center gap-4">
-                                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${order.status === 'OPEN' ? 'bg-accent-500/20 text-accent-500' :
-                                            order.status === 'FILLED' ? 'bg-green-500/20 text-green-500' :
-                                                'bg-red-500/20 text-red-500'
-                                        }`}>
+                                    <span className={`px - 3 py - 1 rounded - full text - sm font - semibold ${order.status === 'OPEN' ? 'bg-accent-500/20 text-accent-500' :
+                                        order.status === 'FILLED' ? 'bg-green-500/20 text-green-500' :
+                                            'bg-red-500/20 text-red-500'
+                                        } `}>
                                         {order.status}
                                     </span>
                                     {order.status === 'OPEN' && (

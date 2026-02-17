@@ -36,33 +36,74 @@ router.post('/:id/run', async (req: Request, res: Response) => {
         const { id } = req.params;
         const userId = (req as any).user.id;
 
-        // Mock scenario simulation
+        // Retrieve scenario details (mocked retrieval for now, but calculation will be dynamic)
+        // In a real app, we would fetch the specific scenario parameters from DB
+
+        // Dynamic Simulation Logic
+        // Base values for a typical household
+        const BASELINE_MONTHLY_CONSUMPTION = 850; // kWh
+        const GRID_RATE = 0.15; // $/kWh
+        const CARBON_INTENSITY_GRID = 0.4; // kg/kWh
+
+        // Extract parameters from request body or use defaults for simulation
+        // Assuming the frontend sends parameters when running, or we use the ones from the 'create' step
+        const params = req.body.parameters || {
+            capacity: 5, // kW
+            efficiency: 0.18, // 18%
+            costPerKw: 3000,
+            sunHours: 4.5
+        };
+
+        const capacity = Number(params.capacity) || 5;
+        const sunHours = Number(params.sunHours) || 4.5;
+
+        // Calculate generation
+        const dailyGeneration = capacity * sunHours;
+        const monthlyGeneration = dailyGeneration * 30;
+
+        // Financial Calcs
+        const baselineCost = BASELINE_MONTHLY_CONSUMPTION * GRID_RATE;
+        const projectedGridUsage = Math.max(0, BASELINE_MONTHLY_CONSUMPTION - monthlyGeneration);
+        const projectedCost = projectedGridUsage * GRID_RATE;
+        const monthlySavings = baselineCost - projectedCost;
+
+        // Carbon Calcs
+        const baselineEmissions = BASELINE_MONTHLY_CONSUMPTION * CARBON_INTENSITY_GRID;
+        const projectedEmissions = projectedGridUsage * CARBON_INTENSITY_GRID;
+        const monthlyReduction = baselineEmissions - projectedEmissions;
+
+        // ROI Calcs
+        const totalInvestment = capacity * (params.costPerKw || 2500);
+        const annualSavings = monthlySavings * 12;
+        const paybackYears = totalInvestment / annualSavings;
+        const roiPercent = (annualSavings / totalInvestment) * 100;
+
         const results = {
             scenarioId: id,
             status: 'completed',
             results: {
                 energyCost: {
-                    baseline: 145.50,
-                    projected: 128.30,
-                    savings: 17.20,
-                    savingsPercent: 11.8
+                    baseline: Number(baselineCost.toFixed(2)),
+                    projected: Number(projectedCost.toFixed(2)),
+                    savings: Number(monthlySavings.toFixed(2)),
+                    savingsPercent: Number(((monthlySavings / baselineCost) * 100).toFixed(1))
                 },
                 carbonEmissions: {
-                    baseline: 85.5,
-                    projected: 62.3,
-                    reduction: 23.2,
-                    reductionPercent: 27.1
+                    baseline: Number(baselineEmissions.toFixed(1)),
+                    projected: Number(projectedEmissions.toFixed(1)),
+                    reduction: Number(monthlyReduction.toFixed(1)),
+                    reductionPercent: Number(((monthlyReduction / baselineEmissions) * 100).toFixed(1))
                 },
                 revenue: {
-                    baseline: 234.50,
-                    projected: 298.75,
-                    increase: 64.25,
-                    increasePercent: 27.4
+                    baseline: 0,
+                    projected: Number((monthlyGeneration * 0.05).toFixed(2)), // Assume selling excess at $0.05
+                    increase: Number((monthlyGeneration * 0.05).toFixed(2)),
+                    increasePercent: 100
                 },
                 roi: {
-                    investmentRequired: 2500,
-                    paybackPeriod: '14 months',
-                    annualReturn: '21.5%'
+                    investmentRequired: totalInvestment,
+                    paybackPeriod: `${paybackYears.toFixed(1)} years`,
+                    annualReturn: `${roiPercent.toFixed(1)}%`
                 }
             },
             completedAt: new Date()

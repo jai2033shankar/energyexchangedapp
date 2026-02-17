@@ -1,19 +1,27 @@
-import { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import {
     Zap,
-    TrendingDown,
-    DollarSign,
     Leaf,
-    ShoppingCart,
-    Clock,
-    Filter,
-    Search,
     LogOut,
     BarChart3,
+    DollarSign,
+    TrendingDown,
 } from 'lucide-react';
-import { LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
-import axios from 'axios';
+import {
+    LineChart,
+    Line,
+    AreaChart,
+    Area,
+    PieChart,
+    Pie,
+    Cell,
+    XAxis,
+    YAxis,
+    CartesianGrid,
+    Tooltip,
+    ResponsiveContainer,
+} from 'recharts';
 
 export default function ConsumerDashboard() {
     const { user, logout } = useAuthStore();
@@ -118,8 +126,8 @@ export default function ConsumerDashboard() {
                                 key={tab}
                                 onClick={() => setActiveTab(tab.toLowerCase())}
                                 className={`py-4 px-2 font-semibold border-b-2 transition-colors ${activeTab === tab.toLowerCase()
-                                        ? 'border-primary-500 text-primary-500'
-                                        : 'border-transparent text-dark-400 hover:text-white'
+                                    ? 'border-primary-500 text-primary-500'
+                                    : 'border-transparent text-dark-400 hover:text-white'
                                     }`}
                             >
                                 {tab}
@@ -271,8 +279,8 @@ export default function ConsumerDashboard() {
                                             key={filter}
                                             onClick={() => setMarketplaceFilter(filter)}
                                             className={`px-4 py-2 rounded-lg font-semibold capitalize transition-colors ${marketplaceFilter === filter
-                                                    ? 'bg-primary-500 text-white'
-                                                    : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
+                                                ? 'bg-primary-500 text-white'
+                                                : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
                                                 }`}
                                         >
                                             {filter}
@@ -364,7 +372,7 @@ export default function ConsumerDashboard() {
                                                 <p className="text-dark-400">{tip.description}</p>
                                             </div>
                                             <span className={`px-3 py-1 rounded-full text-sm font-semibold ${tip.impact === 'High' ? 'bg-green-500/20 text-green-500' :
-                                                    'bg-accent-500/20 text-accent-500'
+                                                'bg-accent-500/20 text-accent-500'
                                                 }`}>
                                                 {tip.impact} Impact
                                             </span>

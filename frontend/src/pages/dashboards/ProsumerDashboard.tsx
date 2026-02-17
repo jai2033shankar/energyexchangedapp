@@ -3,13 +3,11 @@ import { useAuthStore } from '../../store/authStore';
 import {
     Zap,
     TrendingUp,
-    Battery,
     Leaf,
     DollarSign,
     Activity,
     BarChart3,
     Sun,
-    Wind,
     LogOut,
 } from 'lucide-react';
 import { LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -94,8 +92,8 @@ export default function ProsumerDashboard() {
                                 key={tab}
                                 onClick={() => setActiveTab(tab.toLowerCase().replace(' ', '-'))}
                                 className={`py-4 px-2 font-semibold border-b-2 transition-colors ${activeTab === tab.toLowerCase().replace(' ', '-')
-                                        ? 'border-primary-500 text-primary-500'
-                                        : 'border-transparent text-dark-400 hover:text-white'
+                                    ? 'border-primary-500 text-primary-500'
+                                    : 'border-transparent text-dark-400 hover:text-white'
                                     }`}
                             >
                                 {tab}

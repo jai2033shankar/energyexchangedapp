@@ -24,7 +24,10 @@ interface UserAttributes {
     updatedAt?: Date;
 }
 
-interface UserCreationAttributes extends Optional<UserAttributes, 'id' | 'isVerified' | 'kycStatus'> { }
+interface UserCreationAttributes extends Optional<UserAttributes, 'id' | 'isVerified' | 'kycStatus'> {
+    password?: string;
+    preferences?: any;
+}
 
 class User extends Model<UserAttributes, UserCreationAttributes> implements UserAttributes {
     public id!: number;

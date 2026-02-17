@@ -1,4 +1,4 @@
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { Leaf, TrendingDown, Award, Calculator } from 'lucide-react';
 import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
 import axios from 'axios';
@@ -17,10 +17,12 @@ export default function CarbonTracker() {
     const [loading, setLoading] = useState(false);
 
     useEffect(() => {
-        if (user) fetchEmissions();
-    }, [user]);
+        if (user && user.walletAddress) {
+            fetchEmissions();
+        }
+    }, [user, fetchEmissions]);
 
-    const fetchEmissions = async () => {
+    const fetchEmissions = useCallback(async () => {
         try {
             const response = await axios.get(`/api/carbon/emissions/${user?.walletAddress}`, {
                 headers: { Authorization: `Bearer ${token}` }
@@ -29,7 +31,7 @@ export default function CarbonTracker() {
         } catch (error) {
             console.error('Error fetching emissions:', error);
         }
-    };
+    }, [user?.walletAddress, token]);
 
     const handleOffset = async (e: React.FormEvent) => {
         e.preventDefault();

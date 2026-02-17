@@ -6,7 +6,6 @@ import axios from 'axios';
 
 export default function Login() {
     const [method, setMethod] = useState<'wallet' | 'email'>('wallet');
-    const [walletAddress, setWalletAddress] = useState('');
     const [email, setEmail] = useState('');
     const [password, setPassword] = useState('');
     const [error, setError] = useState('');
@@ -70,8 +69,8 @@ export default function Login() {
                         <button
                             onClick={() => setMethod('wallet')}
                             className={`flex-1 py-3 rounded-lg font-semibold transition-all ${method === 'wallet'
-                                    ? 'bg-primary-500 text-white'
-                                    : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
+                                ? 'bg-primary-500 text-white'
+                                : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
                                 }`}
                         >
                             <Wallet className="inline mr-2" size={20} />
@@ -80,8 +79,8 @@ export default function Login() {
                         <button
                             onClick={() => setMethod('email')}
                             className={`flex-1 py-3 rounded-lg font-semibold transition-all ${method === 'email'
-                                    ? 'bg-primary-500 text-white'
-                                    : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
+                                ? 'bg-primary-500 text-white'
+                                : 'bg-dark-800 text-dark-400 hover:bg-dark-700'
                                 }`}
                         >
                             <Mail className="inline mr-2" size={20} />
