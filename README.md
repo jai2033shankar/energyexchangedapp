@@ -38,137 +38,78 @@ energy-exchange-defi/
 
 ## 🚀 Quick Start
 
-### Prerequisites
+### Installation & Demo Setup
 
-- Node.js 18+ and npm
-- PostgreSQL 14+ (or use SQLite for quick demo)
-- MetaMask browser extension
-- Git
-
-### Installation
-
-1. **Clone the repository**
+1. **Clone and Install**
    ```bash
    git clone <repository-url>
    cd energyexchangedapp
-   ```
-
-2. **Install dependencies**
-   ```bash
    npm install
    ```
 
-3. **Set up environment variables**
+2. **Start Services**
    ```bash
-   cp .env.example .env
-   # Edit .env with your configuration
-   ```
+   # In one terminal, start the local blockchain
+   npm run local-node
 
-4. **Start PostgreSQL** (or skip if using SQLite)
-   ```bash
-   docker-compose up -d postgres
-   ```
-
-5. **Build and deploy smart contracts**
-   ```bash
-   npm run build:contracts
-   npm run dev:blockchain  # In a separate terminal
-   npm run deploy:local    # In another terminal
-   ```
-
-6. **Run database migrations**
-   ```bash
-   cd backend
-   npm run migrate
-   npm run seed  # Load demo data
-   ```
-
-7. **Start the application**
-   ```bash
-   # From project root
+   # In another terminal, start the platform (Backend + Frontend)
    npm run dev
    ```
 
-   This starts:
-   - Blockchain node: http://localhost:8545
-   - Backend API: http://localhost:3001
-   - Frontend: http://localhost:5173
+   The app will be available at:
+   - **Frontend**: [http://localhost:5173](http://localhost:5173)
+   - **Backend**: [http://localhost:3000](http://localhost:3000)
+   - **Blockchain**: [http://localhost:8545](http://localhost:8545)
 
-### Quick Demo Setup
+### 🔑 Demo Credentials
 
-For a quick demo without PostgreSQL:
+Test the platform immediately with our pre-configured demo account:
+- **Email**: `sarah.johnson@email.com`
+- **Password**: `demo123`
 
-```bash
-# Use SQLite by editing .env
-DB_TYPE=sqlite
-DB_PATH=./energy_exchange.db
+---
 
-# Then run
-npm run setup
-npm run dev
-```
+## 👥 User Personas & High-Fidelity Dashboards
 
-## 👥 User Personas
+The platform provides specialized, "glass-card" design dashboards for every key participant in the energy ecosystem.
 
-### 1. Prosumer
+### 1. Prosumer (Active Household)
 Energy producers and consumers who can both buy and sell energy.
+- **Sub-Views**: Dashboard, Trading Interface, DER Management, Carbon Footprint, Analytics.
+- **Key Features**: Solar production tracking, battery storage oversight, and P2P trading.
 
-**Key Features:**
-- Energy production/consumption dashboard
-- Real-time trading interface
-- DER management (solar panels, batteries, EVs)
-- Carbon footprint tracking
-- Revenue analytics
+### 2. Consumer (Energy Buyer)
+Households or businesses looking for cost-effective and clean energy.
+- **Sub-Views**: Dashboard, Marketplace, Billing, Optimization.
+- **Key Features**: AI-driven cost recommendations and direct renewable energy purchasing.
 
-### 2. Consumer
-Energy buyers looking for cost-effective and clean energy.
+### 3. Producer (Industrial Generation)
+Large-scale renewable farms and power plants.
+- **Sub-Views**: Dashboard, **Wholesale Desk**, **Asset Manager**, Grid Integration.
+- **High-Fidelity features**: 
+    - **Wholesale Desk**: Interactive market bidding and futures management.
+    - **Asset Manager**: Advanced fleet health monitoring and maintenance scheduling.
 
-**Key Features:**
-- Energy consumption analytics
-- Marketplace for buying energy
-- Cost optimization recommendations
-- Carbon impact visualization
-- Billing history
+### 4. Grid Operator (Network Stability)
+Ensures grid stability and manages infrastructure.
+- **Sub-Views**: Dashboard, **Network Topology**, **Outage Center**, Demand Response.
+- **High-Fidelity features**:
+    - **Network Topology**: Real-time load flow visualization and node health tracking.
+    - **Outage Center**: Rapid response mission control for service restoration.
 
-### 3. Producer
-Large-scale energy producers (power plants, renewable farms).
+### 5. Regulator (Compliance & Trust)
+Oversees market compliance and ensures fairness.
+- **Sub-Views**: Dashboard, **Compliance Tracker**, **Market Surveillance**, Reporting.
+- **High-Fidelity features**:
+    - **Compliance Tracker**: Automated audit trail generation and threshold monitoring.
+    - **Market Surveillance**: AI-powered detection of price manipulation and wash trading.
 
-**Key Features:**
-- Production capacity management
-- Wholesale trading interface
-- Grid integration status
-- Revenue forecasting
-- Asset performance monitoring
-
-### 4. Grid Operator
-Manages grid infrastructure and ensures stability.
-
-**Key Features:**
-- Real-time grid status
-- Load balancing controls
-- Congestion management
-- Outage management
-- Capacity planning
-
-### 5. Regulator
-Oversees market compliance and fairness.
-
-**Key Features:**
-- Market surveillance
-- Compliance monitoring
-- Audit trail viewer
-- Regulatory reporting
-- Policy enforcement
-
-### 6. Trader
-Professional energy traders managing portfolios.
-
-**Key Features:**
-- Advanced trading terminal
-- Portfolio management
-- Risk analytics
-- Algorithmic trading
-- Market depth visualization
+### 6. Trader (Professional Markets)
+Professional energy traders and portfolio managers.
+- **Sub-Views**: Dashboard, **Trading Terminal**, **Risk Analyzer**, Portfolio.
+- **High-Fidelity features**:
+    - **Trading Terminal**: High-performance order books with depth charts and instant execution.
+    - **Risk Analyzer**: Comprehensive VaR metrics and portfolio exposure heatmaps.
 
 ## 🎮 Demo Scenarios
 
