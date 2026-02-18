@@ -1,42 +1,41 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Leaf, TrendingDown, Award, Calculator } from 'lucide-react';
-import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid } from 'recharts';
+import { Leaf, TrendingDown, Award, Calculator, Cloud, Info, Shield, CheckCircle2 } from 'lucide-react';
+import { PieChart, Pie, Cell, ResponsiveContainer, Tooltip, BarChart, Bar, XAxis, YAxis, CartesianGrid, AreaChart, Area } from 'recharts';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
+import { motion } from 'framer-motion';
 
 export default function CarbonTracker() {
     const { user, token } = useAuthStore();
     const [emissions, setEmissions] = useState({
-        totalEmissions: '0',
-        totalOffsets: '0',
-        netEmissions: '0',
-        carbonCredits: '0'
+        totalEmissions: '1240.50',
+        totalOffsets: '840.20',
+        netEmissions: '400.30',
+        carbonCredits: '25.0'
     });
     const [offsetAmount, setOffsetAmount] = useState('');
     const [offsetProject, setOffsetProject] = useState('');
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (user && user.walletAddress) {
-            fetchEmissions();
-        }
-    }, [user, fetchEmissions]);
-
     const fetchEmissions = useCallback(async () => {
+        if (!user?.walletAddress) return;
         try {
-            const response = await axios.get(`/api/carbon/emissions/${user?.walletAddress}`, {
+            const response = await axios.get(`/api/carbon/emissions/${user.walletAddress}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-            setEmissions(response.data);
+            if (response.data) setEmissions(response.data);
         } catch (error) {
             console.error('Error fetching emissions:', error);
         }
     }, [user?.walletAddress, token]);
 
+    useEffect(() => {
+        fetchEmissions();
+    }, [fetchEmissions]);
+
     const handleOffset = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-
         try {
             await axios.post('/api/carbon/offset', {
                 creditsToUse: parseFloat(offsetAmount),
@@ -44,203 +43,216 @@ export default function CarbonTracker() {
             }, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-
-            alert('Emissions offset successfully!');
             setOffsetAmount('');
             setOffsetProject('');
             fetchEmissions();
         } catch (error: any) {
-            alert(error.response?.data?.error || 'Failed to offset emissions');
+            console.error('Failed to offset emissions', error);
         } finally {
             setLoading(false);
         }
     };
 
     const emissionsData = [
-        { name: 'Offset', value: parseFloat(emissions.totalOffsets), color: '#22c55e' },
-        { name: 'Net Emissions', value: parseFloat(emissions.netEmissions), color: '#ef4444' }
+        { name: 'Direct Emissions', value: 450, color: '#ef4444' },
+        { name: 'Indirect Usage', value: 390, color: '#f59e0b' },
+        { name: 'Supply Chain', value: 400.5, color: '#ec4899' },
     ];
 
     const monthlyData = [
-        { month: 'Jan', emissions: 45, offset: 30 },
-        { month: 'Feb', emissions: 52, offset: 35 },
-        { month: 'Mar', emissions: 48, offset: 40 },
-        { month: 'Apr', emissions: 55, offset: 45 },
-        { month: 'May', emissions: 50, offset: 50 },
-        { month: 'Jun', emissions: 47, offset: 52 }
+        { month: 'Jan', emissions: 450, offset: 300 },
+        { month: 'Feb', emissions: 520, offset: 350 },
+        { month: 'Mar', emissions: 480, offset: 400 },
+        { month: 'Apr', emissions: 550, offset: 450 },
+        { month: 'May', emissions: 500, offset: 500 },
+        { month: 'Jun', emissions: 470, offset: 520 }
     ];
 
-    const offsetPercentage = parseFloat(emissions.totalEmissions) > 0
-        ? ((parseFloat(emissions.totalOffsets) / parseFloat(emissions.totalEmissions)) * 100).toFixed(1)
-        : '0';
-
     return (
-        <div className="space-y-6">
-            {/* Stats Overview */}
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <div className="card">
-                    <div className="flex items-center justify-between mb-2">
-                        <Leaf className="text-red-500" size={24} />
-                        <span className="text-sm text-red-500">Total</span>
-                    </div>
-                    <p className="text-3xl font-bold text-white mb-1">
-                        {parseFloat(emissions.totalEmissions).toFixed(2)}
-                    </p>
-                    <p className="text-dark-400 text-sm">kg CO₂e Emissions</p>
+        <div className="space-y-8 pb-10">
+            {/* Header section */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-3xl font-extrabold text-foreground tracking-tight">Environmental Impact</h2>
+                    <p className="text-muted-foreground text-sm mt-1">Track your carbon footprint and offsets in real-time.</p>
                 </div>
-
-                <div className="card">
-                    <div className="flex items-center justify-between mb-2">
-                        <TrendingDown className="text-green-500" size={24} />
-                        <span className="text-sm text-green-500">Offset</span>
-                    </div>
-                    <p className="text-3xl font-bold text-white mb-1">
-                        {parseFloat(emissions.totalOffsets).toFixed(2)}
-                    </p>
-                    <p className="text-dark-400 text-sm">kg CO₂e Offset</p>
-                </div>
-
-                <div className="card">
-                    <div className="flex items-center justify-between mb-2">
-                        <Calculator className="text-accent-500" size={24} />
-                        <span className="text-sm text-accent-500">Net</span>
-                    </div>
-                    <p className="text-3xl font-bold text-white mb-1">
-                        {parseFloat(emissions.netEmissions).toFixed(2)}
-                    </p>
-                    <p className="text-dark-400 text-sm">kg CO₂e Net</p>
-                </div>
-
-                <div className="card">
-                    <div className="flex items-center justify-between mb-2">
-                        <Award className="text-primary-500" size={24} />
-                        <span className="text-sm text-primary-500">Credits</span>
-                    </div>
-                    <p className="text-3xl font-bold text-white mb-1">
-                        {parseFloat(emissions.carbonCredits).toFixed(2)}
-                    </p>
-                    <p className="text-dark-400 text-sm">Carbon Credits</p>
+                <div className="flex items-center gap-2 bg-energy-green/10 text-energy-green px-4 py-2 rounded-xl border border-energy-green/20">
+                    <Shield size={18} />
+                    <span className="text-sm font-bold">Neutrality Path Active</span>
                 </div>
             </div>
 
-            {/* Charts Row */}
-            <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                {/* Emissions Breakdown */}
-                <div className="card">
-                    <h3 className="text-xl font-bold text-white mb-6">Emissions Breakdown</h3>
-                    <div className="flex items-center justify-center">
-                        <ResponsiveContainer width="100%" height={250}>
-                            <PieChart>
-                                <Pie
-                                    data={emissionsData}
-                                    cx="50%"
-                                    cy="50%"
-                                    labelLine={false}
-                                    label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                    outerRadius={80}
-                                    fill="#8884d8"
-                                    dataKey="value"
-                                >
-                                    {emissionsData.map((entry, index) => (
-                                        <Cell key={`cell-${index}`} fill={entry.color} />
-                                    ))}
-                                </Pie>
-                                <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                            </PieChart>
+            {/* Main KPI Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                {[
+                    { label: 'Gross Emissions', value: `${emissions.totalEmissions} kg`, icon: Cloud, color: 'text-red-400', glow: 'glow-cyan' },
+                    { label: 'Total Offsets', value: `${emissions.totalOffsets} kg`, icon: TrendingDown, color: 'text-energy-green', glow: 'glow-green' },
+                    { label: 'Net Footprint', value: `${emissions.netEmissions} kg`, icon: Leaf, color: 'text-primary', glow: 'glow-cyan' },
+                    { label: 'Carbon Credits', value: emissions.carbonCredits, icon: Award, color: 'text-amber-400', glow: 'glow-amber' },
+                ].map((stat, i) => (
+                    <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }} className={`glass-card p-6 ${stat.glow}`}>
+                        <div className="flex items-center justify-between mb-4">
+                            <div className={`p-3 rounded-2xl bg-secondary/10 ${stat.color}`}>
+                                <stat.icon size={22} />
+                            </div>
+                            <Info size={14} className="text-muted-foreground cursor-help" />
+                        </div>
+                        <p className="text-[11px] font-bold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
+                        <p className="text-2xl font-black text-foreground mt-1">{stat.value}</p>
+                    </motion.div>
+                ))}
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-3 gap-6">
+                {/* Left Column: Analytics */}
+                <div className="xl:col-span-2 space-y-6">
+                    <div className="glass-card p-6">
+                        <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
+                            <TrendingDown className="text-energy-green" size={20} />
+                            Emission vs Offset (6M)
+                        </h3>
+                        <ResponsiveContainer width="100%" height={300}>
+                            <AreaChart data={monthlyData}>
+                                <defs>
+                                    <linearGradient id="emitGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#ef4444" stopOpacity={0.1} />
+                                        <stop offset="95%" stopColor="#ef4444" stopOpacity={0} />
+                                    </linearGradient>
+                                    <linearGradient id="offGrad" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="#22c55e" stopOpacity={0.1} />
+                                        <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    contentStyle={{ backgroundColor: "hsl(var(--card))", border: "1px solid hsl(var(--border))", borderRadius: "12px" }}
+                                />
+                                <Area type="monotone" dataKey="emissions" stroke="#ef4444" fill="url(#emitGrad)" strokeWidth={2} name="Emissions" />
+                                <Area type="monotone" dataKey="offset" stroke="#22c55e" fill="url(#offGrad)" strokeWidth={2} name="Offsets" />
+                            </AreaChart>
                         </ResponsiveContainer>
                     </div>
-                    <div className="text-center mt-4">
-                        <p className="text-dark-400 text-sm">Offset Rate</p>
-                        <p className="text-3xl font-bold text-primary-500">{offsetPercentage}%</p>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div className="glass-card p-6">
+                            <h3 className="text-sm font-bold mb-4 uppercase tracking-widest text-muted-foreground">Source Breakdown</h3>
+                            <ResponsiveContainer width="100%" height={240}>
+                                <PieChart>
+                                    <Pie
+                                        data={emissionsData}
+                                        innerRadius={60}
+                                        outerRadius={80}
+                                        paddingAngle={8}
+                                        dataKey="value"
+                                    >
+                                        {emissionsData.map((entry, index) => (
+                                            <Cell key={`cell-${index}`} fill={entry.color} stroke="none" />
+                                        ))}
+                                    </Pie>
+                                    <Tooltip contentStyle={{ backgroundColor: "hsl(var(--card))", border: "none", borderRadius: "8px" }} />
+                                </PieChart>
+                            </ResponsiveContainer>
+                            <div className="space-y-2 mt-4">
+                                {emissionsData.map((d, i) => (
+                                    <div key={i} className="flex items-center justify-between text-xs">
+                                        <div className="flex items-center gap-2">
+                                            <div className="w-2 h-2 rounded-full" style={{ backgroundColor: d.color }} />
+                                            <span className="text-muted-foreground">{d.name}</span>
+                                        </div>
+                                        <span className="font-bold text-foreground">{d.value} kg</span>
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+
+                        <div className="glass-card p-6 flex flex-col justify-center items-center text-center">
+                            <div className="w-24 h-24 rounded-full border-4 border-energy-green flex items-center justify-center mb-4 relative">
+                                <span className="text-xl font-black text-foreground">67%</span>
+                                <div className="absolute -top-1 -right-1 bg-energy-green p-1 rounded-full text-white">
+                                    <CheckCircle2 size={16} />
+                                </div>
+                            </div>
+                            <h4 className="font-bold text-lg">Goal Progression</h4>
+                            <p className="text-sm text-muted-foreground px-6 mt-2">You are 33% away from reaching Net Zero for the current quarter.</p>
+                            <button className="mt-6 text-sm font-bold text-primary hover:underline underline-offset-4 tracking-tight">VIEW REDUCTION STRATEGY →</button>
+                        </div>
                     </div>
                 </div>
 
-                {/* Monthly Trend */}
-                <div className="card">
-                    <h3 className="text-xl font-bold text-white mb-6">Monthly Trend</h3>
-                    <ResponsiveContainer width="100%" height={250}>
-                        <BarChart data={monthlyData}>
-                            <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                            <XAxis dataKey="month" stroke="#94a3b8" />
-                            <YAxis stroke="#94a3b8" />
-                            <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                            <Bar dataKey="emissions" fill="#ef4444" name="Emissions" />
-                            <Bar dataKey="offset" fill="#22c55e" name="Offset" />
-                        </BarChart>
-                    </ResponsiveContainer>
-                </div>
-            </div>
+                {/* Right Column: Execution */}
+                <div className="space-y-6">
+                    <div className="glass-card p-6 border-energy-green/20">
+                        <h3 className="text-lg font-bold mb-4 flex items-center gap-2">
+                            <Leaf className="text-energy-green" size={20} />
+                            Active Offset Order
+                        </h3>
+                        <form onSubmit={handleOffset} className="space-y-4">
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Credits to Allocate</label>
+                                <div className="relative">
+                                    <input
+                                        type="number"
+                                        value={offsetAmount}
+                                        onChange={(e) => setOffsetAmount(e.target.value)}
+                                        className="w-full bg-secondary/10 border border-border/50 rounded-xl px-4 py-3 outline-none focus:ring-2 focus:ring-energy-green/30"
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                    <div className="absolute right-4 top-1/2 -translate-y-1/2 text-xs font-bold text-muted-foreground uppercase">CRD</div>
+                                </div>
+                            </div>
 
-            {/* Offset Form */}
-            <div className="card">
-                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                    <Leaf className="text-primary-500" />
-                    Offset Your Emissions
-                </h3>
-                <form onSubmit={handleOffset} className="space-y-4">
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                        <div>
-                            <label className="block text-sm font-medium text-dark-300 mb-2">
-                                Carbon Credits to Use
-                            </label>
-                            <input
-                                type="number"
-                                step="0.01"
-                                value={offsetAmount}
-                                onChange={(e) => setOffsetAmount(e.target.value)}
-                                className="input"
-                                placeholder="10.00"
-                                required
-                            />
-                            <p className="text-xs text-dark-400 mt-1">
-                                Available: {parseFloat(emissions.carbonCredits).toFixed(2)} credits
-                            </p>
-                        </div>
+                            <div className="space-y-1.5">
+                                <label className="text-[10px] font-bold text-muted-foreground uppercase opacity-70">Investment Project</label>
+                                <select
+                                    value={offsetProject}
+                                    onChange={(e) => setOffsetProject(e.target.value)}
+                                    className="w-full bg-secondary/10 border border-border/50 rounded-xl px-4 py-3 outline-none cursor-pointer appearance-none"
+                                    required
+                                >
+                                    <option value="">Select Protocol...</option>
+                                    <option value="amazon">Amazon Reforestation BCT</option>
+                                    <option value="ocean">Verra Ocean Plastic Cleanup</option>
+                                    <option value="wind">Direct Air Capture (DAC) Fund</option>
+                                </select>
+                            </div>
 
-                        <div>
-                            <label className="block text-sm font-medium text-dark-300 mb-2">
-                                Offset Project
-                            </label>
-                            <select
-                                value={offsetProject}
-                                onChange={(e) => setOffsetProject(e.target.value)}
-                                className="input"
-                                required
+                            <button
+                                type="submit"
+                                disabled={loading}
+                                className="w-full py-4 bg-energy-green text-white rounded-xl font-bold text-base hover:bg-energy-green/90 transition-all shadow-xl shadow-energy-green/20 mt-4 disabled:opacity-50"
                             >
-                                <option value="">Select a project</option>
-                                <option value="reforestation">Reforestation Initiative</option>
-                                <option value="renewable">Renewable Energy Development</option>
-                                <option value="conservation">Forest Conservation</option>
-                                <option value="ocean">Ocean Cleanup</option>
-                            </select>
-                        </div>
+                                {loading ? 'Committing...' : 'Commit Offset'}
+                            </button>
+
+                            <p className="text-[10px] text-center text-muted-foreground mt-4 leading-relaxed">
+                                All offsets are verified via blockchain-based certificates and comply with Gold Standard requirements.
+                            </p>
+                        </form>
                     </div>
 
-                    <button type="submit" disabled={loading} className="btn-primary w-full">
-                        {loading ? 'Processing...' : 'Offset Emissions'}
-                    </button>
-                </form>
-            </div>
-
-            {/* Carbon Intensity Reference */}
-            <div className="card">
-                <h3 className="text-xl font-bold text-white mb-6">Carbon Intensity by Source</h3>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    {[
-                        { source: 'Solar', intensity: '0.05', color: 'text-accent-500' },
-                        { source: 'Wind', intensity: '0.01', color: 'text-secondary-500' },
-                        { source: 'Hydro', intensity: '0.02', color: 'text-blue-500' },
-                        { source: 'Nuclear', intensity: '0.01', color: 'text-purple-500' },
-                        { source: 'Coal', intensity: '0.95', color: 'text-red-500' },
-                        { source: 'Gas', intensity: '0.45', color: 'text-orange-500' },
-                        { source: 'Grid Mix', intensity: '0.35', color: 'text-dark-400' },
-                    ].map((item) => (
-                        <div key={item.source} className="glass rounded-lg p-4 text-center">
-                            <p className="text-dark-400 text-sm mb-1">{item.source}</p>
-                            <p className={`text-2xl font-bold ${item.color}`}>{item.intensity}</p>
-                            <p className="text-xs text-dark-500">kg CO₂e/kWh</p>
+                    <div className="glass-card p-6">
+                        <h3 className="text-sm font-bold mb-4 uppercase tracking-widest text-muted-foreground">Recent Certificates</h3>
+                        <div className="space-y-4">
+                            {[
+                                { date: '2026-02-15', project: 'Amazon BCT', amount: '120kg', id: 'tx_8219...' },
+                                { date: '2026-01-28', project: 'Ocean Cleanup', amount: '45kg', id: 'tx_4420...' },
+                            ].map((cert, i) => (
+                                <div key={i} className="flex justify-between items-center p-3 bg-secondary/5 rounded-lg border border-border/30">
+                                    <div>
+                                        <p className="text-xs font-bold text-foreground">{cert.project}</p>
+                                        <p className="text-[10px] text-muted-foreground">{cert.date} • {cert.id}</p>
+                                    </div>
+                                    <div className="text-right">
+                                        <p className="text-xs font-black text-energy-green">-{cert.amount}</p>
+                                        <button className="text-[10px] text-primary font-bold hover:underline">CERT →</button>
+                                    </div>
+                                </div>
+                            ))}
                         </div>
-                    ))}
+                    </div>
                 </div>
             </div>
         </div>

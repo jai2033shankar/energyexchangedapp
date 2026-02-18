@@ -7,18 +7,33 @@ import "@openzeppelin/contracts/governance/extensions/GovernorCountingSimple.sol
 import "@openzeppelin/contracts/governance/extensions/GovernorVotes.sol";
 import "@openzeppelin/contracts/governance/extensions/GovernorVotesQuorumFraction.sol";
 import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Votes.sol";
+import "@openzeppelin/contracts/token/ERC20/extensions/ERC20Permit.sol";
 
 /**
  * @title GovernanceToken
  * @dev ERC20 token with voting capabilities for platform governance
  */
-contract GovernanceToken is ERC20Votes {
+contract GovernanceToken is ERC20, ERC20Permit, ERC20Votes {
     constructor() ERC20("Energy Exchange Governance Token", "EEGT") ERC20Permit("Energy Exchange Governance Token") {
         _mint(msg.sender, 1000000 * 10**decimals()); // 1 million tokens
     }
 
-    function mint(address to, uint256 amount) external {
-        _mint(to, amount);
+    // The following functions are overrides required by Solidity.
+
+    function _update(address from, address to, uint256 value)
+        internal
+        override(ERC20, ERC20Votes)
+    {
+        super._update(from, to, value);
+    }
+
+    function nonces(address owner)
+        public
+        view
+        override(ERC20Permit, Nonces)
+        returns (uint256)
+    {
+        return super.nonces(owner);
     }
 }
 

@@ -104,7 +104,7 @@ async function startServer() {
         logger.info('✅ Database models synchronized');
 
         // Initialize blockchain connection
-        await initBlockchain();
+        await initBlockchain(broadcast);
         logger.info('✅ Blockchain connection established');
 
         // Start HTTP server

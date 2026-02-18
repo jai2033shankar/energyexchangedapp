@@ -1,251 +1,236 @@
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
+import axios from 'axios';
+import { ethers } from 'ethers';
 import { useAuthStore } from '../../store/authStore';
-import {
-    Zap,
-    TrendingUp,
-    Leaf,
-    DollarSign,
-    Activity,
-    BarChart3,
-    Sun,
-    LogOut,
-} from 'lucide-react';
-import { LineChart, Line, AreaChart, Area, PieChart, Pie, Cell, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import { motion } from "framer-motion";
+import { AreaChart, Area, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { Zap, TrendingUp, Battery, DollarSign, ArrowUpRight, ArrowDownRight, BarChart3 } from "lucide-react";
+import StatCard from "@/components/common/StatCard";
 import TradingInterface from '../../components/TradingInterface';
 import DERManagement from '../../components/DERManagement';
 import CarbonTracker from '../../components/CarbonTracker';
 
 export default function ProsumerDashboard() {
-    const { user, logout } = useAuthStore();
-    const [activeTab, setActiveTab] = useState('overview');
+    const { user, token } = useAuthStore();
+    const location = useLocation();
+    const [stats, setStats] = useState<any>({
+        totalTrades: 0,
+        totalVolume: '0 kWh',
+        totalRevenue: '$0.00',
+        carbonOffset: '0 kg'
+    });
+    const [recentTrades, setRecentTrades] = useState<any[]>([]);
 
-    // Mock data
-    const energyData = [
-        { time: '00:00', production: 0, consumption: 2 },
-        { time: '06:00', production: 1, consumption: 3 },
-        { time: '09:00', production: 4, consumption: 2 },
-        { time: '12:00', production: 6, consumption: 3 },
-        { time: '15:00', production: 5, consumption: 2 },
-        { time: '18:00', production: 2, consumption: 4 },
-        { time: '21:00', production: 0, consumption: 3 },
-    ];
+    useEffect(() => {
+        const fetchData = async () => {
+            if (!token) return;
+            try {
+                const statsRes = await axios.get('/api/users/stats', {
+                    headers: { Authorization: `Bearer ${token}` }
+                });
+                if (statsRes.data) {
+                    setStats({
+                        totalTrades: statsRes.data.totalTrades,
+                        totalVolume: statsRes.data.totalVolume,
+                        totalRevenue: statsRes.data.totalRevenue,
+                        carbonOffset: statsRes.data.carbonOffset
+                    });
+                }
 
-    const revenueData = [
-        { month: 'Jan', revenue: 450 },
-        { month: 'Feb', revenue: 520 },
-        { month: 'Mar', revenue: 680 },
-        { month: 'Apr', revenue: 750 },
-        { month: 'May', revenue: 820 },
-        { month: 'Jun', revenue: 950 },
-    ];
+                if (user?.walletAddress) {
+                    const tradesRes = await axios.get(`/api/trade/trades/user/${user.walletAddress}`, {
+                        headers: { Authorization: `Bearer ${token}` }
+                    });
+                    const trades = tradesRes.data.trades.map((t: any) => ({
+                        id: t.tradeId,
+                        type: t.buyer.toLowerCase() === user.walletAddress.toLowerCase() ? 'buy' : 'sell',
+                        amount: ethers.formatEther(t.energyAmount),
+                        price: parseFloat(ethers.formatEther(t.pricePerKwh)),
+                        source: 'Grid', // Mock source
+                        time: new Date(Number(t.timestamp) * 1000).toLocaleTimeString(),
+                    })).slice(0, 5);
+                    setRecentTrades(trades.reverse());
+                }
 
-    const energyMixData = [
-        { name: 'Solar', value: 65, color: '#eab308' },
-        { name: 'Grid', value: 25, color: '#64748b' },
-        { name: 'Battery', value: 10, color: '#22c55e' },
-    ];
+            } catch (error) {
+                console.error('Failed to fetch dashboard data', error);
+            }
+        };
 
-    const stats = [
-        { label: 'Energy Produced', value: '156 kWh', change: '+12%', icon: Sun, color: 'text-accent-500' },
-        { label: 'Energy Consumed', value: '98 kWh', change: '-5%', icon: Zap, color: 'text-primary-500' },
-        { label: 'Net Revenue', value: '$234', change: '+18%', icon: DollarSign, color: 'text-green-500' },
-        { label: 'Carbon Offset', value: '45 kg', change: '+22%', icon: Leaf, color: 'text-green-400' },
-    ];
-
-    const recentTrades = [
-        { id: 1, type: 'Sell', amount: '15 kWh', price: '$0.15/kWh', total: '$2.25', time: '2 hours ago', status: 'Completed' },
-        { id: 2, type: 'Buy', amount: '8 kWh', price: '$0.12/kWh', total: '$0.96', time: '5 hours ago', status: 'Completed' },
-        { id: 3, type: 'Sell', amount: '22 kWh', price: '$0.14/kWh', total: '$3.08', time: '1 day ago', status: 'Completed' },
-    ];
+        fetchData();
+    }, [token, user?.walletAddress]);
 
     return (
         <div className="min-h-screen">
-            {/* Header */}
-            <header className="glass-strong border-b border-dark-700">
-                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-display font-bold gradient-text">Energy Exchange</h1>
-                        <p className="text-sm text-dark-400">Prosumer Dashboard</p>
-                    </div>
-                    <div className="flex items-center gap-4">
-                        <div className="text-right">
-                            <p className="text-sm text-dark-400">Welcome back,</p>
-                            <p className="font-semibold text-white">{user?.name}</p>
-                        </div>
-                        <button
-                            onClick={logout}
-                            className="p-2 hover:bg-dark-700 rounded-lg transition-colors"
-                            title="Logout"
-                        >
-                            <LogOut size={20} />
-                        </button>
-                    </div>
-                </div>
-            </header>
+            <Routes>
+                <Route index element={<ProsumerOverview stats={stats} recentTrades={recentTrades} />} />
+                <Route path="trading" element={<TradingInterface />} />
+                <Route path="ders" element={<DERManagement />} />
+                <Route path="carbon" element={<CarbonTracker />} />
+                <Route path="analytics" element={<ComingSoon feature="Advanced Analytics" />} />
+            </Routes>
+        </div>
+    );
+}
 
-            {/* Navigation */}
-            <nav className="glass border-b border-dark-700">
-                <div className="max-w-7xl mx-auto px-6">
-                    <div className="flex gap-6">
-                        {['Overview', 'Trading', 'DER Management', 'Carbon Footprint', 'Analytics'].map((tab) => (
-                            <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab.toLowerCase().replace(' ', '-'))}
-                                className={`py-4 px-2 font-semibold border-b-2 transition-colors ${activeTab === tab.toLowerCase().replace(' ', '-')
-                                    ? 'border-primary-500 text-primary-500'
-                                    : 'border-transparent text-dark-400 hover:text-white'
-                                    }`}
-                            >
-                                {tab}
+function ComingSoon({ feature }: { feature: string }) {
+    return (
+        <div className="flex flex-col items-center justify-center h-[60vh] text-center space-y-4">
+            <div className="p-4 rounded-full bg-primary/10 text-primary">
+                <BarChart3 size={48} />
+            </div>
+            <div>
+                <h2 className="text-3xl font-bold">{feature}</h2>
+                <p className="text-muted-foreground mt-2 max-w-md mx-auto italic">
+                    We are currently integrating machine learning models for high-fidelity forecasting and grid edge analytics.
+                </p>
+                <Link to="/prosumer" className="inline-block mt-8 text-primary font-bold hover:underline">
+                    ← Back to Overview
+                </Link>
+            </div>
+        </div>
+    );
+}
+
+function ProsumerOverview({ stats, recentTrades }: { stats: any, recentTrades: any[] }) {
+    // Mock chart data (moved into sub-component)
+    const energyProductionData = [
+        { time: "00:00", solar: 0, wind: 5, consumption: 2 },
+        { time: "04:00", solar: 0, wind: 8, consumption: 3 },
+        { time: "08:00", solar: 15, wind: 6, consumption: 8 },
+        { time: "12:00", solar: 45, wind: 4, consumption: 12 },
+        { time: "16:00", solar: 30, wind: 7, consumption: 10 },
+        { time: "20:00", solar: 5, wind: 9, consumption: 15 },
+        { time: "23:59", solar: 0, wind: 6, consumption: 5 },
+    ];
+
+
+    // Default Overview Dashboard
+    return (
+        <div className="space-y-6">
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                <h1 className="text-2xl font-bold">Prosumer Dashboard</h1>
+                <p className="text-sm text-muted-foreground">Real-time energy production, consumption & trading overview</p>
+            </motion.div>
+
+            {/* Stats */}
+            <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+                <StatCard
+                    title="Net Production"
+                    value={stats.totalVolume}
+                    change="+12% vs last week"
+                    changeType="positive"
+                    icon={<Zap size={20} />}
+                />
+                <StatCard
+                    title="Revenue Total"
+                    value={stats.totalRevenue}
+                    change="+18% growth"
+                    changeType="positive"
+                    icon={<DollarSign size={20} />}
+                    glowClass="glow-cyan"
+                />
+                <StatCard
+                    title="Battery Level"
+                    value="78%"
+                    change="Charging • 6.2 kWh"
+                    changeType="neutral"
+                    icon={<Battery size={20} />}
+                    glowClass="glow-amber"
+                />
+                <StatCard
+                    title="Carbon Offset"
+                    value={stats.carbonOffset}
+                    change={stats.carbonOffset !== '0 kg' ? "Active contribution" : "No data"}
+                    changeType="positive"
+                    icon={<TrendingUp size={20} />}
+                />
+            </div>
+
+            {/* Charts Row */}
+            <div className="grid gap-4 lg:grid-cols-3">
+                <div className="glass-card p-5 lg:col-span-2">
+                    <h3 className="mb-4 text-sm font-semibold text-foreground">Energy Production vs Consumption</h3>
+                    <ResponsiveContainer width="100%" height={280}>
+                        <AreaChart data={energyProductionData}>
+                            <defs>
+                                <linearGradient id="solarGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="hsl(142, 70%, 45%)" stopOpacity={0.3} />
+                                    <stop offset="100%" stopColor="hsl(142, 70%, 45%)" stopOpacity={0} />
+                                </linearGradient>
+                                <linearGradient id="consumeGrad" x1="0" y1="0" x2="0" y2="1">
+                                    <stop offset="0%" stopColor="hsl(0, 70%, 50%)" stopOpacity={0.2} />
+                                    <stop offset="100%" stopColor="hsl(0, 70%, 50%)" stopOpacity={0} />
+                                </linearGradient>
+                            </defs>
+                            <XAxis dataKey="time" stroke="hsl(215, 15%, 40%)" fontSize={11} tickLine={false} axisLine={false} />
+                            <YAxis stroke="hsl(215, 15%, 40%)" fontSize={11} tickLine={false} axisLine={false} />
+                            <Tooltip
+                                contentStyle={{ backgroundColor: "hsl(220, 20%, 10%)", border: "1px solid hsl(220, 15%, 20%)", borderRadius: 8, fontSize: 12 }}
+                                labelStyle={{ color: "hsl(210, 20%, 70%)" }}
+                            />
+                            <Area type="monotone" dataKey="solar" stroke="hsl(142, 70%, 45%)" fill="url(#solarGrad)" strokeWidth={2} />
+                            <Area type="monotone" dataKey="wind" stroke="hsl(190, 80%, 40%)" fill="none" strokeWidth={1.5} strokeDasharray="4 4" />
+                            <Area type="monotone" dataKey="consumption" stroke="hsl(0, 70%, 50%)" fill="url(#consumeGrad)" strokeWidth={1.5} />
+                        </AreaChart>
+                    </ResponsiveContainer>
+                </div>
+
+                <div className="glass-card p-5">
+                    <h3 className="mb-4 text-sm font-semibold text-foreground">Quick Action</h3>
+                    <div className="space-y-4">
+                        <div className="p-4 rounded-lg bg-muted/30 border border-border/50">
+                            <h4 className="text-sm font-medium mb-2">Sell Excess Energy</h4>
+                            <p className="text-xs text-muted-foreground mb-4">Current market price is high. Selling 10kWh could earn ~$2.40.</p>
+                            <button className="w-full py-2 bg-primary text-primary-foreground rounded-md text-sm font-medium hover:bg-primary/90 transition-colors">
+                                Auto-Sell Now
                             </button>
-                        ))}
+                        </div>
                     </div>
                 </div>
-            </nav>
+            </div>
 
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-6 py-8">
-                {activeTab === 'overview' && (
-                    <>
-                        {/* Stats Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                            {stats.map((stat, index) => (
-                                <div key={index} className="card">
-                                    <div className="flex items-start justify-between mb-4">
-                                        <div className={`p-3 rounded-lg bg-dark-800 ${stat.color}`}>
-                                            <stat.icon size={24} />
-                                        </div>
-                                        <span className="text-sm text-green-500 font-semibold">{stat.change}</span>
-                                    </div>
-                                    <p className="text-dark-400 text-sm mb-1">{stat.label}</p>
-                                    <p className="text-3xl font-bold text-white">{stat.value}</p>
-                                </div>
+            {/* Recent Trades */}
+            <div className="glass-card p-5">
+                <h3 className="mb-4 text-sm font-semibold text-foreground">Recent Trades</h3>
+                <div className="overflow-x-auto">
+                    <table className="w-full text-xs">
+                        <thead>
+                            <tr className="border-b border-border/50 text-muted-foreground">
+                                <th className="pb-2 text-left font-medium">ID</th>
+                                <th className="pb-2 text-left font-medium">Type</th>
+                                <th className="pb-2 text-right font-medium">Amount (kWh)</th>
+                                <th className="pb-2 text-right font-medium">Price (ETH)</th>
+                                <th className="pb-2 text-left font-medium pl-4">Source</th>
+                                <th className="pb-2 text-right font-medium">Time</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {recentTrades.map((trade) => (
+                                <tr key={trade.id} className="border-b border-border/30 last:border-0 hover:bg-muted/10 transition-colors">
+                                    <td className="py-2.5 font-mono text-foreground">{trade.id.substring(0, 8)}...</td>
+                                    <td className="py-2.5">
+                                        <span className={`inline-flex items-center gap-1 ${trade.type === "sell" ? "text-energy-green" : "text-energy-red"}`}>
+                                            {trade.type === "sell" ? <ArrowUpRight size={12} /> : <ArrowDownRight size={12} />}
+                                            {trade.type.toUpperCase()}
+                                        </span>
+                                    </td>
+                                    <td className="py-2.5 text-right text-foreground">{trade.amount}</td>
+                                    <td className="py-2.5 text-right text-foreground">{trade.price.toFixed(4)}</td>
+                                    <td className="py-2.5 text-muted-foreground pl-4">{trade.source}</td>
+                                    <td className="py-2.5 text-right text-muted-foreground">{trade.time}</td>
+                                </tr>
                             ))}
-                        </div>
-
-                        {/* Charts Row */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                            {/* Energy Production vs Consumption */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <Activity className="text-primary-500" size={24} />
-                                    Energy Flow (24h)
-                                </h3>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <AreaChart data={energyData}>
-                                        <defs>
-                                            <linearGradient id="colorProduction" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#22c55e" stopOpacity={0.8} />
-                                                <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                                            </linearGradient>
-                                            <linearGradient id="colorConsumption" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#3b82f6" stopOpacity={0.8} />
-                                                <stop offset="95%" stopColor="#3b82f6" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                        <XAxis dataKey="time" stroke="#94a3b8" />
-                                        <YAxis stroke="#94a3b8" />
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                                        <Legend />
-                                        <Area type="monotone" dataKey="production" stroke="#22c55e" fillOpacity={1} fill="url(#colorProduction)" name="Production (kWh)" />
-                                        <Area type="monotone" dataKey="consumption" stroke="#3b82f6" fillOpacity={1} fill="url(#colorConsumption)" name="Consumption (kWh)" />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-
-                            {/* Revenue Trend */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <TrendingUp className="text-green-500" size={24} />
-                                    Revenue Trend
-                                </h3>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <LineChart data={revenueData}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                        <XAxis dataKey="month" stroke="#94a3b8" />
-                                        <YAxis stroke="#94a3b8" />
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                                        <Line type="monotone" dataKey="revenue" stroke="#22c55e" strokeWidth={3} dot={{ fill: '#22c55e', r: 6 }} name="Revenue ($)" />
-                                    </LineChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        {/* Bottom Row */}
-                        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-                            {/* Energy Mix */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <BarChart3 className="text-accent-500" size={24} />
-                                    Energy Mix
-                                </h3>
-                                <ResponsiveContainer width="100%" height={250}>
-                                    <PieChart>
-                                        <Pie
-                                            data={energyMixData}
-                                            cx="50%"
-                                            cy="50%"
-                                            labelLine={false}
-                                            label={({ name, percent }) => `${name} ${(percent * 100).toFixed(0)}%`}
-                                            outerRadius={80}
-                                            fill="#8884d8"
-                                            dataKey="value"
-                                        >
-                                            {energyMixData.map((entry, index) => (
-                                                <Cell key={`cell-${index}`} fill={entry.color} />
-                                            ))}
-                                        </Pie>
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                                    </PieChart>
-                                </ResponsiveContainer>
-                            </div>
-
-                            {/* Recent Trades */}
-                            <div className="card lg:col-span-2">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <Zap className="text-primary-500" size={24} />
-                                    Recent Trades
-                                </h3>
-                                <div className="space-y-3">
-                                    {recentTrades.map((trade) => (
-                                        <div key={trade.id} className="glass rounded-lg p-4 flex items-center justify-between">
-                                            <div className="flex items-center gap-4">
-                                                <div className={`p-2 rounded-lg ${trade.type === 'Sell' ? 'bg-green-500/20 text-green-500' : 'bg-secondary-500/20 text-secondary-500'}`}>
-                                                    {trade.type === 'Sell' ? <TrendingUp size={20} /> : <Zap size={20} />}
-                                                </div>
-                                                <div>
-                                                    <p className="font-semibold text-white">{trade.type} {trade.amount}</p>
-                                                    <p className="text-sm text-dark-400">{trade.time}</p>
-                                                </div>
-                                            </div>
-                                            <div className="text-right">
-                                                <p className="font-semibold text-white">{trade.total}</p>
-                                                <p className="text-sm text-dark-400">{trade.price}</p>
-                                            </div>
-                                            <span className="px-3 py-1 rounded-full bg-green-500/20 text-green-500 text-sm font-semibold">
-                                                {trade.status}
-                                            </span>
-                                        </div>
-                                    ))}
-                                </div>
-                                <button className="btn-primary w-full mt-4">View All Trades</button>
-                            </div>
-                        </div>
-                    </>
-                )}
-
-                {activeTab === 'trading' && <TradingInterface />}
-                {activeTab === 'der-management' && <DERManagement />}
-                {activeTab === 'carbon-footprint' && <CarbonTracker />}
-
-                {activeTab === 'analytics' && (
-                    <div className="card text-center py-20">
-                        <h2 className="text-3xl font-bold text-white mb-4">Advanced Analytics</h2>
-                        <p className="text-dark-400">AI-powered insights and forecasting coming soon</p>
-                    </div>
-                )}
-            </main>
+                            {recentTrades.length === 0 && (
+                                <tr>
+                                    <td colSpan={6} className="py-6 text-center text-muted-foreground">No recent trades found</td>
+                                </tr>
+                            )}
+                        </tbody>
+                    </table>
+                </div>
+            </div>
         </div>
     );
 }

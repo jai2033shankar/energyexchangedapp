@@ -23,7 +23,6 @@ export default function Login() {
             if (typeof window.ethereum !== 'undefined') {
                 const accounts = await window.ethereum.request({ method: 'eth_requestAccounts' });
                 const address = accounts[0];
-                setWalletAddress(address);
 
                 // Login with backend
                 const response = await axios.post('/api/auth/login/wallet', { walletAddress: address });

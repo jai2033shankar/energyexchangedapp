@@ -1,4 +1,6 @@
-import { useState } from 'react';
+import { Routes, Route, Link, useLocation } from 'react-router-dom';
+import WholesaleDesk from '../../components/dashboards/WholesaleDesk';
+import AssetManager from '../../components/dashboards/AssetManager';
 import { useAuthStore } from '../../store/authStore';
 import {
     Zap,
@@ -7,9 +9,8 @@ import {
     Activity,
     Factory,
     Grid3x3,
-    BarChart3,
     AlertCircle,
-    LogOut,
+    BarChart3,
     Settings,
 } from 'lucide-react';
 import {
@@ -20,14 +21,26 @@ import {
     CartesianGrid,
     Tooltip,
     Legend,
-    ResponsiveContainer
+    ResponsiveContainer,
+    AreaChart,
+    Area,
+    Line
 } from 'recharts';
 
-export default function ProducerDashboard() {
-    const { user, logout } = useAuthStore();
-    const [activeTab, setActiveTab] = useState('overview');
+interface ProducerOverviewProps {
+    stats: any[];
+    productionData: any[];
+    revenueData: any[];
+    assetPerformance: any[];
+}
 
-    // Mock data
+export default function ProducerDashboard() {
+    const { user } = useAuthStore();
+    const location = useLocation();
+    const currentTab = location.pathname.split('/').pop() || 'overview';
+    const activeTab = currentTab === 'producer' ? 'overview' : currentTab;
+
+    // ... (mock data remains same)
     const productionData = [
         { time: '00:00', production: 450, capacity: 500 },
         { time: '04:00', production: 420, capacity: 500 },
@@ -53,279 +66,223 @@ export default function ProducerDashboard() {
     ];
 
     const stats = [
-        { label: 'Total Capacity', value: '500 MW', change: '+5%', icon: Factory, color: 'text-primary-500' },
-        { label: 'Current Output', value: '462 MW', change: '+8%', icon: Zap, color: 'text-accent-500' },
+        { label: 'Total Capacity', value: '500 MW', change: '+5%', icon: Factory, color: 'text-blue-500' },
+        { label: 'Current Output', value: '462 MW', change: '+8%', icon: Zap, color: 'text-yellow-500' },
         { label: 'Monthly Revenue', value: '$62K', change: '+12%', icon: DollarSign, color: 'text-green-500' },
         { label: 'Grid Status', value: 'Online', change: '100%', icon: Grid3x3, color: 'text-green-400' },
     ];
 
-    const wholesaleTrades = [
-        { id: 1, buyer: 'Grid Operator A', amount: '100 MW', price: '$0.08/kWh', total: '$8,000', status: 'Active' },
-        { id: 2, buyer: 'Utility Company B', amount: '75 MW', price: '$0.09/kWh', total: '$6,750', status: 'Active' },
-        { id: 3, buyer: 'Industrial Consumer', amount: '50 MW', price: '$0.085/kWh', total: '$4,250', status: 'Pending' },
-    ];
-
-    const alerts = [
-        { id: 1, type: 'warning', message: 'Plant B efficiency dropped to 91%', time: '2 hours ago' },
-        { id: 2, type: 'info', message: 'Scheduled maintenance for Plant C tomorrow', time: '5 hours ago' },
-        { id: 3, type: 'success', message: 'New wholesale contract signed', time: '1 day ago' },
-    ];
-
     return (
-        <div className="min-h-screen">
-            {/* Header */}
-            <header className="glass-strong border-b border-dark-700">
-                <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-                    <div>
-                        <h1 className="text-2xl font-display font-bold gradient-text">Energy Exchange</h1>
-                        <p className="text-sm text-dark-400">Producer Dashboard</p>
+        <div className="min-h-screen space-y-6">
+            <div className="flex justify-between items-center">
+                <div>
+                    <h1 className="text-2xl font-bold">Producer Dashboard</h1>
+                    <p className="text-sm text-muted-foreground">Monitor generation assets and grid integration</p>
+                </div>
+                <div className="flex items-center gap-4">
+                    <div className="text-right hidden md:block">
+                        <p className="text-sm text-muted-foreground">Welcome back,</p>
+                        <p className="font-semibold text-foreground">{user?.name}</p>
                     </div>
-                    <div className="flex items-center gap-4">
-                        <div className="text-right">
-                            <p className="text-sm text-dark-400">Welcome back,</p>
-                            <p className="font-semibold text-white">{user?.name}</p>
-                        </div>
-                        <button
-                            onClick={logout}
-                            className="p-2 hover:bg-dark-700 rounded-lg transition-colors"
-                            title="Logout"
+                </div>
+            </div>
+
+            {/* Navigation Tabs */}
+            <div className="border-b border-border/50">
+                <nav className="flex space-x-6 overflow-x-auto">
+                    {[
+                        { name: 'Overview', path: '/producer' },
+                        { name: 'Wholesale Trading', path: '/producer/wholesale' },
+                        { name: 'Asset Management', path: '/producer/assets' },
+                        { name: 'Grid Integration', path: '/producer/grid' }
+                    ].map((tab) => (
+                        <Link
+                            key={tab.name}
+                            to={tab.path}
+                            className={`pb-3 px-1 text-sm font-medium border-b-2 transition-colors whitespace-nowrap ${(tab.path === '/producer' && activeTab === 'overview') || (activeTab === tab.path.split('/').pop())
+                                ? 'border-primary text-primary'
+                                : 'border-transparent text-muted-foreground hover:text-foreground'
+                                }`}
                         >
-                            <LogOut size={20} />
-                        </button>
+                            {tab.name}
+                        </Link>
+                    ))}
+                </nav>
+            </div>
+
+            <Routes>
+                <Route index element={<ProducerOverview stats={stats} productionData={productionData} revenueData={revenueData} assetPerformance={assetPerformance} />} />
+                <Route path="wholesale" element={<WholesaleDesk />} />
+                <Route path="assets" element={<AssetManager />} />
+                <Route path="grid" element={<GridView />} />
+            </Routes>
+        </div>
+    );
+}
+
+function ProducerOverview({ stats, productionData, revenueData, assetPerformance }: ProducerOverviewProps) {
+    return (
+        <main className="space-y-6">
+            <>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                    {stats.map((stat, index) => (
+                        <div key={index} className="glass-card p-5">
+                            <div className="flex items-start justify-between mb-4">
+                                <div className={`p-2 rounded-lg bg-secondary/10 ${stat.color}`}>
+                                    <stat.icon size={20} />
+                                </div>
+                                <span className={`text-xs font-semibold ${stat.change.startsWith('-') ? 'text-red-500' : 'text-green-500'}`}>
+                                    {stat.change}
+                                </span>
+                            </div>
+                            <p className="text-xs text-muted-foreground uppercase tracking-wider">{stat.label}</p>
+                            <p className="text-2xl font-bold text-foreground mt-1">{stat.value}</p>
+                        </div>
+                    ))}
+                </div>
+
+                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                    <div className="glass-card p-5">
+                        <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                            <Activity size={16} className="text-primary" />
+                            Production vs Capacity (MW)
+                        </h3>
+                        <ResponsiveContainer width="100%" height={300}>
+                            <AreaChart data={productionData}>
+                                <defs>
+                                    <linearGradient id="colorProduction" x1="0" y1="0" x2="0" y2="1">
+                                        <stop offset="5%" stopColor="hsl(var(--primary))" stopOpacity={0.3} />
+                                        <stop offset="95%" stopColor="hsl(var(--primary))" stopOpacity={0} />
+                                    </linearGradient>
+                                </defs>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                                <XAxis dataKey="time" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px" }}
+                                    itemStyle={{ color: "hsl(var(--foreground))" }}
+                                />
+                                <Legend />
+                                <Area type="monotone" dataKey="production" stroke="hsl(var(--primary))" fillOpacity={1} fill="url(#colorProduction)" />
+                                <Line type="monotone" dataKey="capacity" stroke="hsl(var(--destructive))" strokeWidth={2} dot={false} />
+                            </AreaChart>
+                        </ResponsiveContainer>
+                    </div>
+
+                    <div className="glass-card p-5">
+                        <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                            <TrendingUp size={16} className="text-green-500" />
+                            Revenue Forecast
+                        </h3>
+                        <ResponsiveContainer width="100%" height={300}>
+                            <BarChart data={revenueData}>
+                                <CartesianGrid strokeDasharray="3 3" stroke="hsl(var(--border))" vertical={false} />
+                                <XAxis dataKey="month" stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <YAxis stroke="hsl(var(--muted-foreground))" fontSize={12} tickLine={false} axisLine={false} />
+                                <Tooltip
+                                    contentStyle={{ backgroundColor: "hsl(var(--card))", borderColor: "hsl(var(--border))", borderRadius: "8px" }}
+                                    cursor={{ fill: "hsl(var(--muted)/0.2)" }}
+                                />
+                                <Legend />
+                                <Bar dataKey="revenue" fill="hsl(var(--primary))" radius={[4, 4, 0, 0]} name="Actual" />
+                                <Bar dataKey="forecast" fill="hsl(var(--muted))" radius={[4, 4, 0, 0]} name="Forecast" />
+                            </BarChart>
+                        </ResponsiveContainer>
                     </div>
                 </div>
-            </header>
 
-            {/* Navigation */}
-            <nav className="glass border-b border-dark-700">
-                <div className="max-w-7xl mx-auto px-6">
-                    <div className="flex gap-6">
-                        {['Overview', 'Wholesale Trading', 'Asset Management', 'Grid Integration'].map((tab) => (
-                            <button
-                                key={tab}
-                                onClick={() => setActiveTab(tab.toLowerCase().replace(' ', '-'))}
-                                className={`py-4 px-2 font-semibold border-b-2 transition-colors ${activeTab === tab.toLowerCase().replace(' ', '-')
-                                    ? 'border-primary-500 text-primary-500'
-                                    : 'border-transparent text-dark-400 hover:text-white'
-                                    }`}
-                            >
-                                {tab}
-                            </button>
-                        ))}
-                    </div>
-                </div>
-            </nav>
-
-            {/* Main Content */}
-            <main className="max-w-7xl mx-auto px-6 py-8">
-                {activeTab === 'overview' && (
-                    <>
-                        {/* Stats Grid */}
-                        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
-                            {stats.map((stat, index) => (
-                                <div key={index} className="card">
-                                    <div className="flex items-start justify-between mb-4">
-                                        <div className={`p-3 rounded-lg bg-dark-800 ${stat.color}`}>
-                                            <stat.icon size={24} />
+                <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                    <div className="lg:col-span-2 glass-card p-5">
+                        <div className="flex justify-between items-center mb-4">
+                            <h3 className="text-sm font-semibold text-foreground flex items-center gap-2">
+                                <BarChart3 size={16} className="text-blue-500" />
+                                Asset Performance
+                            </h3>
+                            <button className="text-xs text-primary hover:text-primary/80">View All Assets</button>
+                        </div>
+                        <div className="space-y-3">
+                            {assetPerformance.map((asset, index) => (
+                                <div key={index} className="p-3 bg-secondary/5 rounded-lg border border-border/50 flex flex-col md:flex-row md:items-center justify-between gap-4">
+                                    <div className="flex items-center gap-3">
+                                        <div className="p-2 bg-background border border-border rounded-md">
+                                            <Factory size={18} className="text-muted-foreground" />
                                         </div>
-                                        <span className="text-sm text-green-500 font-semibold">{stat.change}</span>
+                                        <div>
+                                            <p className="font-semibold text-sm">{asset.asset}</p>
+                                            <p className="text-xs text-muted-foreground">Output: {asset.output} MW</p>
+                                        </div>
                                     </div>
-                                    <p className="text-dark-400 text-sm mb-1">{stat.label}</p>
-                                    <p className="text-3xl font-bold text-white">{stat.value}</p>
+                                    <div className="flex gap-6 text-sm">
+                                        <div>
+                                            <span className="text-muted-foreground text-xs block">Efficiency</span>
+                                            <span className={`font-medium ${asset.efficiency > 90 ? 'text-green-500' : 'text-yellow-500'}`}>{asset.efficiency}%</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-muted-foreground text-xs block">Uptime</span>
+                                            <span className="font-medium text-foreground">{asset.uptime}%</span>
+                                        </div>
+                                        <div>
+                                            <span className="text-muted-foreground text-xs block">Status</span>
+                                            <span className="font-medium text-green-500">Active</span>
+                                        </div>
+                                    </div>
                                 </div>
                             ))}
                         </div>
+                    </div>
 
-                        {/* Charts Row */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
-                            {/* Production vs Capacity */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <Activity className="text-primary-500" size={24} />
-                                    Production vs Capacity
-                                </h3>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <AreaChart data={productionData}>
-                                        <defs>
-                                            <linearGradient id="colorProduction" x1="0" y1="0" x2="0" y2="1">
-                                                <stop offset="5%" stopColor="#22c55e" stopOpacity={0.8} />
-                                                <stop offset="95%" stopColor="#22c55e" stopOpacity={0} />
-                                            </linearGradient>
-                                        </defs>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                        <XAxis dataKey="time" stroke="#94a3b8" />
-                                        <YAxis stroke="#94a3b8" />
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                                        <Legend />
-                                        <Area type="monotone" dataKey="production" stroke="#22c55e" fillOpacity={1} fill="url(#colorProduction)" name="Production (MW)" />
-                                        <Line type="monotone" dataKey="capacity" stroke="#ef4444" strokeWidth={2} name="Capacity (MW)" />
-                                    </AreaChart>
-                                </ResponsiveContainer>
-                            </div>
-
-                            {/* Revenue Forecast */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <TrendingUp className="text-green-500" size={24} />
-                                    Revenue & Forecast
-                                </h3>
-                                <ResponsiveContainer width="100%" height={300}>
-                                    <BarChart data={revenueData}>
-                                        <CartesianGrid strokeDasharray="3 3" stroke="#334155" />
-                                        <XAxis dataKey="month" stroke="#94a3b8" />
-                                        <YAxis stroke="#94a3b8" />
-                                        <Tooltip contentStyle={{ backgroundColor: '#1e293b', border: '1px solid #334155' }} />
-                                        <Legend />
-                                        <Bar dataKey="revenue" fill="#22c55e" name="Actual Revenue ($)" />
-                                        <Bar dataKey="forecast" fill="#3b82f6" name="Forecast ($)" />
-                                    </BarChart>
-                                </ResponsiveContainer>
-                            </div>
-                        </div>
-
-                        {/* Bottom Row */}
-                        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                            {/* Asset Performance */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <BarChart3 className="text-accent-500" size={24} />
-                                    Asset Performance
-                                </h3>
-                                <div className="space-y-4">
-                                    {assetPerformance.map((asset, index) => (
-                                        <div key={index} className="glass rounded-lg p-4">
-                                            <div className="flex items-center justify-between mb-3">
-                                                <h4 className="font-bold text-white">{asset.asset}</h4>
-                                                <span className="text-primary-500 font-semibold">{asset.output} MW</span>
-                                            </div>
-                                            <div className="grid grid-cols-2 gap-4">
-                                                <div>
-                                                    <p className="text-dark-400 text-sm">Efficiency</p>
-                                                    <p className="text-white font-bold">{asset.efficiency}%</p>
-                                                </div>
-                                                <div>
-                                                    <p className="text-dark-400 text-sm">Uptime</p>
-                                                    <p className="text-green-500 font-bold">{asset.uptime}%</p>
-                                                </div>
-                                            </div>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-
-                            {/* Alerts */}
-                            <div className="card">
-                                <h3 className="text-xl font-bold text-white mb-6 flex items-center gap-2">
-                                    <AlertCircle className="text-accent-500" size={24} />
-                                    System Alerts
-                                </h3>
-                                <div className="space-y-3">
-                                    {alerts.map((alert) => (
-                                        <div key={alert.id} className={`glass rounded-lg p-4 border-l-4 ${alert.type === 'warning' ? 'border-accent-500' :
-                                            alert.type === 'success' ? 'border-green-500' :
-                                                'border-secondary-500'
-                                            }`}>
-                                            <p className="text-white font-semibold mb-1">{alert.message}</p>
-                                            <p className="text-dark-400 text-sm">{alert.time}</p>
-                                        </div>
-                                    ))}
-                                </div>
-                            </div>
-                        </div>
-                    </>
-                )}
-
-                {activeTab === 'wholesale-trading' && (
-                    <div className="space-y-6">
-                        <div className="card">
-                            <h2 className="text-2xl font-bold text-white mb-6">Active Wholesale Contracts</h2>
-                            <div className="space-y-4">
-                                {wholesaleTrades.map((trade) => (
-                                    <div key={trade.id} className="glass rounded-lg p-6">
-                                        <div className="flex items-center justify-between mb-4">
-                                            <div>
-                                                <h3 className="text-xl font-bold text-white">{trade.buyer}</h3>
-                                                <p className="text-dark-400">{trade.amount} @ {trade.price}</p>
-                                            </div>
-                                            <span className={`px-4 py-2 rounded-full font-semibold ${trade.status === 'Active' ? 'bg-green-500/20 text-green-500' :
-                                                'bg-accent-500/20 text-accent-500'
-                                                }`}>
-                                                {trade.status}
-                                            </span>
-                                        </div>
-                                        <div className="flex items-center justify-between">
-                                            <p className="text-2xl font-bold text-white">{trade.total}</p>
-                                            <button className="btn-outline">View Details</button>
-                                        </div>
+                    <div className="glass-card p-5">
+                        <h3 className="text-sm font-semibold text-foreground mb-4 flex items-center gap-2">
+                            <AlertCircle size={16} className="text-red-500" />
+                            System Alerts
+                        </h3>
+                        <div className="space-y-3">
+                            <div className="p-3 bg-yellow-500/10 border border-yellow-500/20 rounded-lg">
+                                <div className="flex items-start gap-2">
+                                    <AlertCircle size={16} className="text-yellow-500 shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="text-xs font-semibold text-yellow-600">Maintenance Warning</p>
+                                        <p className="text-xs text-muted-foreground mt-1">Plant B efficiency below optimal threshold.</p>
                                     </div>
-                                ))}
+                                </div>
                             </div>
-                            <button className="btn-primary w-full mt-6">Create New Contract</button>
+                            <div className="p-3 bg-blue-500/10 border border-blue-500/20 rounded-lg">
+                                <div className="flex items-start gap-2">
+                                    <Settings size={16} className="text-blue-500 shrink-0 mt-0.5" />
+                                    <div>
+                                        <p className="text-xs font-semibold text-blue-600">Calibration Update</p>
+                                        <p className="text-xs text-muted-foreground mt-1">Scheduled for tomorrow.</p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
                     </div>
-                )}
+                </div>
+            </>
+        </main>
+    );
+}
 
-                {activeTab === 'asset-management' && (
-                    <div className="space-y-6">
-                        {assetPerformance.map((asset, index) => (
-                            <div key={index} className="card">
-                                <div className="flex items-center justify-between mb-6">
-                                    <h2 className="text-2xl font-bold text-white">{asset.asset}</h2>
-                                    <button className="btn-outline">
-                                        <Settings className="inline mr-2" size={16} />
-                                        Configure
-                                    </button>
-                                </div>
-                                <div className="grid grid-cols-1 md:grid-cols-4 gap-6">
-                                    <div className="glass rounded-lg p-4">
-                                        <p className="text-dark-400 text-sm mb-1">Current Output</p>
-                                        <p className="text-3xl font-bold text-primary-500">{asset.output} MW</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-4">
-                                        <p className="text-dark-400 text-sm mb-1">Efficiency</p>
-                                        <p className="text-3xl font-bold text-white">{asset.efficiency}%</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-4">
-                                        <p className="text-dark-400 text-sm mb-1">Uptime</p>
-                                        <p className="text-3xl font-bold text-green-500">{asset.uptime}%</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-4">
-                                        <p className="text-dark-400 text-sm mb-1">Status</p>
-                                        <p className="text-xl font-bold text-green-500">Operational</p>
-                                    </div>
-                                </div>
-                            </div>
-                        ))}
-                    </div>
-                )}
 
-                {activeTab === 'grid-integration' && (
-                    <div className="card">
-                        <h2 className="text-2xl font-bold text-white mb-6">Grid Connection Status</h2>
-                        <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-                            <div className="glass rounded-lg p-6">
-                                <p className="text-dark-400 mb-2">Connection Status</p>
-                                <p className="text-2xl font-bold text-green-500">Online</p>
-                            </div>
-                            <div className="glass rounded-lg p-6">
-                                <p className="text-dark-400 mb-2">Grid Frequency</p>
-                                <p className="text-2xl font-bold text-white">50.02 Hz</p>
-                            </div>
-                            <div className="glass rounded-lg p-6">
-                                <p className="text-dark-400 mb-2">Power Factor</p>
-                                <p className="text-2xl font-bold text-white">0.98</p>
-                            </div>
-                        </div>
-                        <div className="glass rounded-lg p-6">
-                            <h3 className="text-lg font-bold text-white mb-4">Interconnection Agreement</h3>
-                            <p className="text-dark-400 mb-4">Agreement ID: ICA-2026-12345</p>
-                            <p className="text-dark-400 mb-4">Maximum Export: 500 MW</p>
-                            <p className="text-dark-400 mb-4">Compliance Status: ✅ Compliant</p>
-                            <button className="btn-primary">View Full Agreement</button>
-                        </div>
+function GridView() {
+    return (
+        <div className="space-y-6 animate-in fade-in slide-in-from-bottom-4 duration-700">
+            <div className="glass-card p-6">
+                <h3 className="text-lg font-bold mb-6 flex items-center gap-2">
+                    <Zap size={20} className="text-primary" />
+                    Grid Interaction Stats
+                </h3>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div className="p-6 bg-primary/5 rounded-2xl border border-primary/20">
+                        <h4 className="text-sm font-black uppercase tracking-widest mb-4">Total Energy Exported</h4>
+                        <p className="text-3xl font-black text-foreground">1,240 <span className="text-sm font-normal text-muted-foreground">MWh</span></p>
                     </div>
-                )}
-            </main>
+                    <div className="p-6 bg-blue-500/5 rounded-2xl border border-blue-500/20">
+                        <h4 className="text-sm font-black uppercase tracking-widest mb-4">Current Feed-in Rate</h4>
+                        <p className="text-3xl font-black text-foreground">0.082 <span className="text-sm font-normal text-muted-foreground">ETH/MWh</span></p>
+                    </div>
+                </div>
+            </div>
         </div>
     );
 }

@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback } from 'react';
-import { Sun, Wind, Battery, Zap, Plus, Edit, Activity } from 'lucide-react';
+import { Sun, Wind, Battery, Zap, Plus, Settings2, Activity, ShieldCheck, MapPin, Gauge } from 'lucide-react';
 import axios from 'axios';
 import { useAuthStore } from '../store/authStore';
+import { motion, AnimatePresence } from 'framer-motion';
 
 interface DER {
     derId: string;
@@ -33,15 +34,10 @@ export default function DERManagement() {
     });
     const [loading, setLoading] = useState(false);
 
-    useEffect(() => {
-        if (user && user.walletAddress) {
-            fetchDERs();
-        }
-    }, [user, fetchDERs]);
-
     const fetchDERs = useCallback(async () => {
+        if (!user?.walletAddress) return;
         try {
-            const response = await axios.get(`/api/der/user/${user?.walletAddress}`, {
+            const response = await axios.get(`/api/der/user/${user.walletAddress}`, {
                 headers: { Authorization: `Bearer ${token}` }
             });
             setDers(response.data.ders);
@@ -50,21 +46,22 @@ export default function DERManagement() {
         }
     }, [user?.walletAddress, token]);
 
+    useEffect(() => {
+        fetchDERs();
+    }, [fetchDERs]);
+
     const handleAddDER = async (e: React.FormEvent) => {
         e.preventDefault();
         setLoading(true);
-
         try {
             await axios.post('/api/der/register', formData, {
                 headers: { Authorization: `Bearer ${token}` }
             });
-
-            alert('DER registered successfully!');
             setShowAddForm(false);
             setFormData({ derType: '0', name: '', capacity: '', location: '', metadata: '' });
             fetchDERs();
         } catch (error: any) {
-            alert(error.response?.data?.error || 'Failed to register DER');
+            console.error('Failed to register DER', error);
         } finally {
             setLoading(false);
         }
@@ -72,240 +69,204 @@ export default function DERManagement() {
 
     const getDERIcon = (type: string) => {
         switch (type.toLowerCase()) {
-            case 'solar': return Sun;
-            case 'wind': return Wind;
-            case 'battery': return Battery;
-            default: return Zap;
+            case 'solar': case '0': return <Sun size={24} />;
+            case 'wind': case '1': return <Wind size={24} />;
+            case 'battery': case '2': return <Battery size={24} />;
+            default: return <Zap size={24} />;
         }
     };
 
     const getDERColor = (type: string) => {
         switch (type.toLowerCase()) {
-            case 'solar': return 'text-accent-500';
-            case 'wind': return 'text-secondary-500';
-            case 'battery': return 'text-primary-500';
-            default: return 'text-purple-500';
+            case 'solar': case '0': return 'text-amber-400 bg-amber-400/10 shadow-amber-400/20';
+            case 'wind': case '1': return 'text-cyan-400 bg-cyan-400/10 shadow-cyan-400/20';
+            case 'battery': case '2': return 'text-energy-green bg-energy-green/10 shadow-energy-green/20';
+            default: return 'text-primary bg-primary/10 shadow-primary/20';
         }
     };
 
     return (
-        <div className="space-y-6">
-            {/* Header */}
-            <div className="flex justify-between items-center">
-                <h2 className="text-3xl font-bold text-white">DER Management</h2>
+        <div className="space-y-8 pb-10">
+            {/* Header section with Stats Toggle */}
+            <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+                <div>
+                    <h2 className="text-3xl font-extrabold text-foreground tracking-tight">Resource Management</h2>
+                    <p className="text-muted-foreground text-sm mt-1">Configure and monitor your distributed energy assets.</p>
+                </div>
                 <button
                     onClick={() => setShowAddForm(!showAddForm)}
-                    className="btn-primary"
+                    className="flex items-center justify-center gap-2 bg-primary px-6 py-3 rounded-xl font-bold text-primary-foreground hover:bg-primary/90 transition-all shadow-xl shadow-primary/20"
                 >
-                    <Plus className="inline mr-2" size={20} />
-                    Add DER
+                    <Plus size={20} />
+                    Register New Asset
                 </button>
             </div>
 
-            {/* Add DER Form */}
-            {showAddForm && (
-                <div className="card">
-                    <h3 className="text-xl font-bold text-white mb-4">Register New DER</h3>
-                    <form onSubmit={handleAddDER} className="space-y-4">
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <div>
-                                <label className="block text-sm font-medium text-dark-300 mb-2">
-                                    DER Type
-                                </label>
-                                <select
-                                    value={formData.derType}
-                                    onChange={(e) => setFormData({ ...formData, derType: e.target.value })}
-                                    className="input"
-                                    required
-                                >
-                                    <option value="0">Solar Panel</option>
-                                    <option value="1">Wind Turbine</option>
-                                    <option value="2">Battery Storage</option>
-                                    <option value="3">Electric Vehicle</option>
-                                    <option value="4">Hydro</option>
-                                    <option value="5">Biomass</option>
-                                    <option value="6">Other</option>
-                                </select>
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-dark-300 mb-2">
-                                    Name
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.name}
-                                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                                    className="input"
-                                    placeholder="My Solar Panel"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-dark-300 mb-2">
-                                    Capacity (kW)
-                                </label>
-                                <input
-                                    type="number"
-                                    step="0.01"
-                                    value={formData.capacity}
-                                    onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
-                                    className="input"
-                                    placeholder="10.5"
-                                    required
-                                />
-                            </div>
-
-                            <div>
-                                <label className="block text-sm font-medium text-dark-300 mb-2">
-                                    Location
-                                </label>
-                                <input
-                                    type="text"
-                                    value={formData.location}
-                                    onChange={(e) => setFormData({ ...formData, location: e.target.value })}
-                                    className="input"
-                                    placeholder="Rooftop, Building A"
-                                />
-                            </div>
+            {/* Quick Stats Banner */}
+            <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
+                {[
+                    { label: 'Total Assets', value: ders.length, icon: Activity, color: 'text-primary' },
+                    { label: 'Active Capacity', value: `${ders.reduce((acc, d) => acc + parseFloat(d.capacity), 0).toFixed(1)} kW`, icon: Gauge, color: 'text-amber-500' },
+                    { label: 'Avg Efficiency', value: '92.4%', icon: ShieldCheck, color: 'text-energy-green' },
+                    { label: 'Grid Status', value: 'Synced', icon: Zap, color: 'text-blue-500' },
+                ].map((stat, i) => (
+                    <div key={i} className="glass-card p-4 flex items-center gap-4">
+                        <div className={`p-2.5 rounded-lg bg-secondary/10 ${stat.color}`}>
+                            <stat.icon size={20} />
                         </div>
-
                         <div>
-                            <label className="block text-sm font-medium text-dark-300 mb-2">
-                                Additional Information
-                            </label>
-                            <textarea
-                                value={formData.metadata}
-                                onChange={(e) => setFormData({ ...formData, metadata: e.target.value })}
-                                className="input"
-                                rows={3}
-                                placeholder="Model, installation date, etc."
-                            />
+                            <p className="text-[10px] font-semibold text-muted-foreground uppercase tracking-widest">{stat.label}</p>
+                            <p className="text-lg font-bold text-foreground">{stat.value}</p>
                         </div>
+                    </div>
+                ))}
+            </div>
 
-                        <div className="flex gap-4">
-                            <button type="submit" disabled={loading} className="btn-primary flex-1">
-                                {loading ? 'Registering...' : 'Register DER'}
-                            </button>
-                            <button
-                                type="button"
-                                onClick={() => setShowAddForm(false)}
-                                className="btn-outline flex-1"
-                            >
-                                Cancel
-                            </button>
+            <AnimatePresence>
+                {showAddForm && (
+                    <motion.div
+                        initial={{ opacity: 0, height: 0 }}
+                        animate={{ opacity: 1, height: 'auto' }}
+                        exit={{ opacity: 0, height: 0 }}
+                        className="overflow-hidden"
+                    >
+                        <div className="glass-card p-6 border-primary/30">
+                            <h3 className="text-xl font-bold text-foreground mb-6 flex items-center gap-2">
+                                <Plus className="text-primary" /> Asset Registration
+                            </h3>
+                            <form onSubmit={handleAddDER} className="grid grid-cols-1 md:grid-cols-3 gap-6">
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Asset Type</label>
+                                    <select
+                                        value={formData.derType}
+                                        onChange={(e) => setFormData({ ...formData, derType: e.target.value })}
+                                        className="w-full bg-secondary/10 border border-border/50 rounded-lg px-4 py-3 outline-none"
+                                    >
+                                        <option value="0">Solar Photovoltaic</option>
+                                        <option value="1">Wind Turbine</option>
+                                        <option value="2">Energy Storage (BESS)</option>
+                                        <option value="3">Electric Vehicle V2G</option>
+                                    </select>
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Friendly Name</label>
+                                    <input
+                                        type="text"
+                                        value={formData.name}
+                                        onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                                        className="w-full bg-secondary/10 border border-border/50 rounded-lg px-4 py-3 outline-none"
+                                        placeholder="e.g. South Terrace Solar"
+                                        required
+                                    />
+                                </div>
+                                <div className="space-y-2">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Max Capacity (kW)</label>
+                                    <input
+                                        type="number"
+                                        value={formData.capacity}
+                                        onChange={(e) => setFormData({ ...formData, capacity: e.target.value })}
+                                        className="w-full bg-secondary/10 border border-border/50 rounded-lg px-4 py-3 outline-none"
+                                        placeholder="0.00"
+                                        required
+                                    />
+                                </div>
+                                <div className="md:col-span-2 space-y-2">
+                                    <label className="text-xs font-semibold text-muted-foreground uppercase">Physical Location</label>
+                                    <input
+                                        type="text"
+                                        value={formData.location}
+                                        onChange={(e) => setFormData({ ...formData, location: e.target.value })}
+                                        className="w-full bg-secondary/10 border border-border/50 rounded-lg px-4 py-3 outline-none"
+                                        placeholder="Full address or GPS coordinates"
+                                    />
+                                </div>
+                                <div className="flex items-end">
+                                    <button type="submit" disabled={loading} className="w-full bg-primary py-3 rounded-lg font-bold text-white shadow-lg">
+                                        {loading ? 'Registering...' : 'Register Asset'}
+                                    </button>
+                                </div>
+                            </form>
                         </div>
-                    </form>
-                </div>
-            )}
+                    </motion.div>
+                )}
+            </AnimatePresence>
 
-            {/* DER List */}
-            {ders.length === 0 ? (
-                <div className="card text-center py-12">
-                    <Zap className="w-16 h-16 mx-auto mb-4 text-dark-600" />
-                    <h3 className="text-xl font-bold text-white mb-2">No DERs Registered</h3>
-                    <p className="text-dark-400 mb-6">
-                        Register your first distributed energy resource to start trading
-                    </p>
-                    <button onClick={() => setShowAddForm(true)} className="btn-primary">
-                        <Plus className="inline mr-2" size={20} />
-                        Add Your First DER
-                    </button>
-                </div>
-            ) : (
-                <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    {ders.map((der) => {
-                        const Icon = getDERIcon(der.derType);
-                        const color = getDERColor(der.derType);
-                        const utilizationRate = parseFloat(der.capacity) > 0
-                            ? ((parseFloat(der.currentOutput) / parseFloat(der.capacity)) * 100).toFixed(1)
-                            : '0';
-
-                        return (
-                            <div key={der.derId} className="card-hover">
-                                <div className="flex items-start justify-between mb-4">
-                                    <div className="flex items-center gap-3">
-                                        <div className={`p-3 rounded-lg bg-dark-800 ${color}`}>
-                                            <Icon size={28} />
-                                        </div>
-                                        <div>
-                                            <h3 className="text-xl font-bold text-white">{der.name}</h3>
-                                            <p className="text-dark-400 text-sm">{der.derType}</p>
-                                        </div>
+            <div className="grid grid-cols-1 xl:grid-cols-2 gap-6">
+                {ders.length === 0 ? (
+                    <div className="col-span-full py-20 text-center glass-card border-dashed">
+                        <Zap size={48} className="mx-auto text-muted-foreground/30 mb-4" />
+                        <h3 className="text-xl font-bold text-muted-foreground">No resources identified</h3>
+                        <p className="text-sm text-muted-foreground/60 mt-1 mb-6">Register your DERs to begin participation in the local energy market.</p>
+                        <button onClick={() => setShowAddForm(true)} className="text-primary font-bold hover:underline">Get Started →</button>
+                    </div>
+                ) : (
+                    ders.map((der, idx) => (
+                        <motion.div
+                            key={der.derId}
+                            initial={{ opacity: 0, y: 20 }}
+                            animate={{ opacity: 1, y: 0 }}
+                            transition={{ delay: idx * 0.1 }}
+                            className="glass-card overflow-hidden group border-border/50 hover:border-primary/30 transition-all"
+                        >
+                            <div className="p-6 border-b border-border/30 flex justify-between items-start">
+                                <div className="flex items-center gap-4">
+                                    <div className={`p-3 rounded-2xl shadow-lg ${getDERColor(der.derType)}`}>
+                                        {getDERIcon(der.derType)}
                                     </div>
-                                    <span className={`px-3 py-1 rounded-full text-sm font-semibold ${der.status === 'ACTIVE' ? 'bg-green-500/20 text-green-500' :
-                                        der.status === 'PENDING' ? 'bg-accent-500/20 text-accent-500' :
-                                            'bg-red-500/20 text-red-500'
+                                    <div>
+                                        <h3 className="text-xl font-bold text-foreground">{der.name}</h3>
+                                        <p className="text-xs text-muted-foreground font-mono uppercase mt-0.5">{der.derId.substring(0, 12)}...</p>
+                                    </div>
+                                </div>
+                                <div className="flex flex-col items-end gap-2">
+                                    <span className={`px-3 py-1 rounded-full text-[10px] font-extrabold uppercase tracking-widest ${der.status === 'ACTIVE' ? 'bg-energy-green/10 text-energy-green' : 'bg-amber-400/10 text-amber-400'
                                         }`}>
                                         {der.status}
                                     </span>
-                                </div>
-
-                                <div className="grid grid-cols-2 gap-4 mb-4">
-                                    <div className="glass rounded-lg p-3">
-                                        <p className="text-dark-400 text-sm mb-1">Capacity</p>
-                                        <p className="text-white font-bold text-lg">{parseFloat(der.capacity).toFixed(2)} kW</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-3">
-                                        <p className="text-dark-400 text-sm mb-1">Current Output</p>
-                                        <p className="text-primary-500 font-bold text-lg">{parseFloat(der.currentOutput).toFixed(2)} kW</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-3">
-                                        <p className="text-dark-400 text-sm mb-1">Utilization</p>
-                                        <p className="text-accent-500 font-bold text-lg">{utilizationRate}%</p>
-                                    </div>
-                                    <div className="glass rounded-lg p-3">
-                                        <p className="text-dark-400 text-sm mb-1">Efficiency</p>
-                                        <p className="text-green-500 font-bold text-lg">{der.performance.efficiency}%</p>
-                                    </div>
-                                </div>
-
-                                <div className="glass rounded-lg p-4 mb-4">
-                                    <h4 className="text-white font-semibold mb-3 flex items-center gap-2">
-                                        <Activity size={16} />
-                                        Performance Metrics
-                                    </h4>
-                                    <div className="space-y-2 text-sm">
-                                        <div className="flex justify-between">
-                                            <span className="text-dark-400">Total Produced:</span>
-                                            <span className="text-white font-semibold">
-                                                {parseFloat(der.performance.totalEnergyProduced).toFixed(2)} kWh
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-dark-400">Total Consumed:</span>
-                                            <span className="text-white font-semibold">
-                                                {parseFloat(der.performance.totalEnergyConsumed).toFixed(2)} kWh
-                                            </span>
-                                        </div>
-                                        <div className="flex justify-between">
-                                            <span className="text-dark-400">Uptime:</span>
-                                            <span className="text-white font-semibold">{der.performance.uptime}%</span>
-                                        </div>
-                                    </div>
-                                </div>
-
-                                {der.location && (
-                                    <p className="text-dark-400 text-sm mb-4">📍 {der.location}</p>
-                                )}
-
-                                <div className="flex gap-2">
-                                    <button className="btn-outline flex-1">
-                                        <Edit className="inline mr-2" size={16} />
-                                        Edit
-                                    </button>
                                     {der.isVerified && (
-                                        <span className="px-4 py-2 bg-green-500/20 text-green-500 rounded-lg font-semibold">
-                                            ✓ Verified
-                                        </span>
+                                        <div className="flex items-center gap-1 text-energy-green">
+                                            <ShieldCheck size={14} />
+                                            <span className="text-[10px] font-bold">VERIFIED</span>
+                                        </div>
                                     )}
                                 </div>
                             </div>
-                        );
-                    })}
-                </div>
-            )}
+
+                            <div className="p-6 grid grid-cols-3 gap-6">
+                                <div className="space-y-1">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">Rated Capacity</p>
+                                    <p className="text-xl font-bold text-foreground">{parseFloat(der.capacity).toFixed(1)} <span className="text-xs font-normal">kW</span></p>
+                                </div>
+                                <div className="space-y-1 border-x border-border/30 px-6">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">Uptime</p>
+                                    <p className="text-xl font-bold text-foreground">{der.performance.uptime}%</p>
+                                </div>
+                                <div className="space-y-1 text-right">
+                                    <p className="text-[10px] font-semibold text-muted-foreground uppercase">Efficiency</p>
+                                    <p className="text-xl font-bold text-energy-green">{der.performance.efficiency}%</p>
+                                </div>
+                            </div>
+
+                            <div className="px-6 pb-6 space-y-4">
+                                <div className="bg-secondary/10 rounded-xl p-4 flex items-center justify-between">
+                                    <div className="flex items-center gap-2 text-sm text-muted-foreground">
+                                        <MapPin size={16} />
+                                        {der.location || 'San Francisco, CA'}
+                                    </div>
+                                    <div className="flex items-center gap-3">
+                                        <button className="p-2 hover:bg-secondary/20 rounded-lg text-muted-foreground transition-colors">
+                                            <Settings2 size={18} />
+                                        </button>
+                                        <button className="text-sm font-bold text-primary hover:text-primary/80 transition-colors">
+                                            Telemetry Data →
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </motion.div>
+                    ))
+                )}
+            </div>
         </div>
     );
 }

@@ -19,7 +19,12 @@ let carbonCredits: ethers.Contract;
 let tradeTraceability: ethers.Contract;
 let governance: ethers.Contract;
 
-export async function initBlockchain() {
+let broadcast: (data: any) => void;
+
+export async function initBlockchain(broadcastCallback?: (data: any) => void) {
+    if (broadcastCallback) {
+        broadcast = broadcastCallback;
+    }
     try {
         // Connect to blockchain
         const rpcUrl = process.env.BLOCKCHAIN_RPC_URL || 'http://127.0.0.1:8545';
@@ -78,23 +83,81 @@ function setupEventListeners() {
     energyMarket.on('OrderPlaced', (orderId, trader, orderType, energyAmount, pricePerKwh, energySource) => {
         logger.info('OrderPlaced event:', { orderId: orderId.toString(), trader, orderType, energyAmount: energyAmount.toString(), pricePerKwh: pricePerKwh.toString(), energySource });
         // Broadcast to WebSocket clients
-        // broadcast({ type: 'ORDER_PLACED', data: { orderId, trader, orderType, energyAmount, pricePerKwh, energySource } });
+        if (broadcast) {
+            broadcast({ type: 'ORDER_PLACED', data: { orderId: orderId.toString(), trader, orderType: orderType === 0 ? 'BUY' : 'SELL', energyAmount: energyAmount.toString(), pricePerKwh: pricePerKwh.toString(), energySource } });
+        }
     });
 
-    energyMarket.on('TradeExecuted', (tradeId, buyOrderId, sellOrderId, buyer, seller, energyAmount, pricePerKwh, energySource) => {
+    energyMarket.on('TradeExecuted', async (tradeId, buyOrderId, sellOrderId, buyer, seller, energyAmount, pricePerKwh, energySource) => {
         logger.info('TradeExecuted event:', { tradeId: tradeId.toString(), buyer, seller, energyAmount: energyAmount.toString(), pricePerKwh: pricePerKwh.toString(), energySource });
+
         // Broadcast to WebSocket clients
-        // broadcast({ type: 'TRADE_EXECUTED', data: { tradeId, buyOrderId, sellOrderId, buyer, seller, energyAmount, pricePerKwh, energySource } });
+        if (broadcast) {
+            broadcast({ type: 'TRADE_EXECUTED', data: { tradeId: tradeId.toString(), buyOrderId: buyOrderId.toString(), sellOrderId: sellOrderId.toString(), buyer, seller, energyAmount: energyAmount.toString(), pricePerKwh: pricePerKwh.toString(), energySource } });
+        }
+
+        // Record trace automatically (simulating IoT/Oracle data)
+        try {
+            // Find seller's DER for details
+            // In a real app, the order would specify the DER ID
+            let derId = 0;
+            let location = "Unknown";
+            let co2e = 0;
+
+            try {
+                const derIds = await derRegistry.getOwnerDERs(seller);
+                for (const id of derIds) {
+                    const der = await derRegistry.getDER(id);
+                    // Simple matching by type name (case insensitive)
+                    if (der.status === 1 && // ACTIVE
+                        (der.derType === 0 && energySource.toLowerCase() === 'solar' ||
+                            der.derType === 1 && energySource.toLowerCase() === 'wind')) {
+                        derId = Number(id);
+                        location = der.location;
+                        break;
+                    }
+                }
+            } catch (err) {
+                logger.warn('Failed to fetch seller DER details', err);
+            }
+
+            // Create trace record
+            const tx = await tradeTraceability.recordTrace(
+                tradeId,
+                seller,
+                buyer,
+                energyAmount,
+                energySource,
+                Math.floor(Date.now() / 1000) - 3600, // Production time (1 hour ago)
+                Math.floor(Date.now() / 1000), // Trade time
+                location,
+                "Grid Connection Point", // Consumption location
+                derId,
+                ethers.keccak256(ethers.toUtf8Bytes(Date.now().toString())), // Mock data hash
+                JSON.stringify({ note: "Automated trace recording" })
+            );
+
+            logger.info(`Trace recorded for trade ${tradeId}: ${tx.hash}`);
+
+        } catch (error) {
+            logger.error('Failed to record trace:', error);
+        }
     });
 
     // Listen to DERRegistry events
     derRegistry.on('DERRegistered', (derId, owner, derType, capacity, name) => {
         logger.info('DERRegistered event:', { derId: derId.toString(), owner, derType, capacity: capacity.toString(), name });
+        if (broadcast) {
+            broadcast({ type: 'DER_REGISTERED', data: { derId: derId.toString(), owner, derType, capacity: capacity.toString(), name } });
+        }
     });
 
     // Listen to CarbonCredits events
     carbonCredits.on('EmissionRecorded', (recordId, entity, emissionsAmount, source) => {
         logger.info('EmissionRecorded event:', { recordId: recordId.toString(), entity, emissionsAmount: emissionsAmount.toString(), source });
+        if (broadcast) {
+            broadcast({ type: 'EMISSION_RECORDED', data: { recordId: recordId.toString(), entity, emissionsAmount: emissionsAmount.toString(), source } });
+        }
     });
 }
 

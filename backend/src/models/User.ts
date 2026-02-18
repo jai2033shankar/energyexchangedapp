@@ -20,6 +20,7 @@ interface UserAttributes {
     name: string;
     isVerified: boolean;
     kycStatus: string;
+    preferences?: any;
     createdAt?: Date;
     updatedAt?: Date;
 }
@@ -38,6 +39,7 @@ class User extends Model<UserAttributes, UserCreationAttributes> implements User
     public name!: string;
     public isVerified!: boolean;
     public kycStatus!: string;
+    public preferences?: any; // JSONb
 
     public readonly createdAt!: Date;
     public readonly updatedAt!: Date;
@@ -90,6 +92,10 @@ User.init(
         kycStatus: {
             type: DataTypes.STRING,
             defaultValue: 'pending',
+        },
+        preferences: {
+            type: DataTypes.JSONB,
+            allowNull: true,
         },
     },
     {
